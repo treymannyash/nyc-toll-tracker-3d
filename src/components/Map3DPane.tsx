@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { ColumnLayer, PathLayer, PolygonLayer, ScatterplotLayer } from '@deck.gl/layers';
-import { Compass, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useTollStore } from '../store/useTollStore';
 import {
   BucketId,
@@ -71,12 +71,10 @@ export const Map3DPane: React.FC = () => {
     viewMode,
     peerIndex,
     showReachRing,
-    setShowReachRing,
     selectedYear,
     lastPulseAt,
     cameraCommand,
     resetCamera,
-    flyToCamera,
     mobileTab,
   } = useTollStore();
 
@@ -103,7 +101,7 @@ export const Map3DPane: React.FC = () => {
             : bucket.cashYr1AllocatedM * 6.5 * node.weight;
         list.push({
           bucketId: bucket.id,
-          bucketName: bucket.name,
+          bucketName: bucket.plainName,
           nodeName: node.name,
           borough: node.borough,
           detail: node.detail,
@@ -112,8 +110,8 @@ export const Map3DPane: React.FC = () => {
           color: bucket.rgb,
           allocationLabel:
             viewMode === 'debt'
-              ? `$${bucket.crzAllocationB.toFixed(1)}B Bonded Promise`
-              : `~$${bucket.cashYr1AllocatedM}M Early Borrowed Spend`,
+              ? `${bucket.crzAllocationB.toFixed(0)}B of the $15B`
+              : `~${bucket.cashYr1AllocatedM}M of early borrowed spending`,
         });
       }
     }
@@ -127,7 +125,7 @@ export const Map3DPane: React.FC = () => {
       for (const c of bucket.corridors) {
         list.push({
           bucketId: bucket.id,
-          bucketName: bucket.name,
+          bucketName: bucket.plainName,
           name: c.name,
           path: c.path,
           color: bucket.rgb,
@@ -404,7 +402,7 @@ export const Map3DPane: React.FC = () => {
               title: info.object.name,
               subtitle: info.object.bucketName,
               badge: 'TRANSIT CORRIDOR',
-              hint: 'Click to open Audit Receipt Card',
+              hint: 'Click for the receipt',
             });
           } else {
             setHoveredBucket(null);
@@ -455,7 +453,7 @@ export const Map3DPane: React.FC = () => {
               title: info.object.nodeName,
               subtitle: `${info.object.borough} · ${info.object.detail}`,
               badge: info.object.allocationLabel,
-              hint: 'Click to inspect Audit Receipt',
+              hint: 'Click for the receipt',
             });
           } else {
             setHoveredBucket(null);
@@ -496,8 +494,8 @@ export const Map3DPane: React.FC = () => {
               y: info.y,
               title: info.object.name,
               subtitle: info.object.dailyShare,
-              badge: `$${yearData.tollRate} ${info.object.type.toUpperCase()} GANTRY`,
-              hint: 'TransCore LP roadside detection',
+              badge: `${yearData.tollRate} TOLL POINT`,
+              hint: 'Toll Cameras & Billing: TransCore LP (roadside)',
             });
           } else {
             setHoverInfo(null);
@@ -538,130 +536,59 @@ export const Map3DPane: React.FC = () => {
     <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
       <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* Top-Left Floating Camera Presets HUD */}
-      <div
+      {/* Compact camera reset */}
+      <button
+        onClick={resetCamera}
+        title="Reset to 5-borough view"
         style={{
           position: 'absolute',
           top: 12,
           left: 12,
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '6px',
-          maxWidth: 'calc(100% - 190px)',
           zIndex: 10,
-          pointerEvents: 'auto',
+          ...hudBtnStyle(false),
         }}
       >
-        <button onClick={resetCamera} style={hudBtnStyle(selectedBucketId === null && !showReachRing)}>
-          <RotateCcw size={11} />
-          <span>5-Borough</span>
-        </button>
-        <button
-          onClick={() =>
-            flyToCamera({
-              longitude: -73.982,
-              latitude: 40.742,
-              zoom: 12.6,
-              pitch: 56,
-              bearing: -20,
-            })
-          }
-          style={hudBtnStyle(false)}
-        >
-          <Compass size={11} color="#fbbf24" />
-          <span>60th St Cordon</span>
-        </button>
-        {CAPITAL_BUCKETS.map((b) => (
-          <button
-            key={b.id}
-            onClick={() => selectBucket(b.id, true)}
-            style={hudBtnStyle(selectedBucketId === b.id, b.color)}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: b.color,
-              }}
-            />
-            <span>{b.shortName}</span>
-          </button>
-        ))}
-      </div>
+        <RotateCcw size={12} />
+        <span>Reset view</span>
+      </button>
 
-      {/* Top-Right Floating Map Legend + Reach Ring Toggle */}
+      {/* Minimal plain-English legend */}
       <div
         style={{
           position: 'absolute',
-          top: 12,
+          bottom: 26,
           right: 12,
-          background: 'rgba(10, 16, 29, 0.88)',
+          background: 'rgba(10, 16, 29, 0.82)',
           backdropFilter: 'blur(8px)',
-          border: '1px solid rgba(148, 163, 184, 0.2)',
-          borderRadius: 9,
-          padding: '8px 10px',
+          border: '1px solid rgba(148, 163, 184, 0.18)',
+          borderRadius: 8,
+          padding: '6px 9px',
           zIndex: 10,
           fontSize: '10.5px',
           color: '#cbd5e1',
-          minWidth: 162,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 4,
         }}
       >
-        <div
-          style={{
-            fontSize: '9.5px',
-            fontWeight: 800,
-            letterSpacing: '0.06em',
-            color: '#94a3b8',
-            textTransform: 'uppercase',
-            marginBottom: '6px',
-          }}
-        >
-          3D MAP TELEMETRY
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 2, background: 'rgba(251,191,36,0.45)', border: '1px solid #fbbf24' }} />
+          <span>Toll zone (below 60th St)</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: 'rgba(251,191,36,0.45)', border: '1px solid #fbbf24' }} />
-            <span>60th St CBD Cordon</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fbbf24' }} />
-            <span>8 Toll Gantries (${yearData.tollRate})</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: '#38bdf8' }} />
-            <span>3D Columns: {viewMode === 'debt' ? '$15B Bonded' : 'Yr 1 Borrowed'}</span>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fbbf24' }} />
+          <span>Toll cameras (${yearData.tollRate})</span>
         </div>
-
-        <button
-          onClick={() => setShowReachRing(!showReachRing)}
-          style={{
-            marginTop: '7px',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '5px',
-            padding: '4px 6px',
-            borderRadius: 6,
-            border: showReachRing
-              ? `1px solid ${selectedPeer.color}`
-              : '1px solid rgba(148,163,184,0.22)',
-            background: showReachRing ? `${selectedPeer.color}22` : 'rgba(15,23,42,0.7)',
-            color: showReachRing ? '#f8fafc' : '#94a3b8',
-            fontSize: '10px',
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          {showReachRing ? <Eye size={11} /> : <EyeOff size={11} />}
-          <span>
-            {showReachRing
-              ? `Reach: ${selectedPeer.milesFor15B} mi vs 3.5 mi`
-              : 'Compare Peer Reach'}
-          </span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: '#38bdf8' }} />
+          <span>{viewMode === 'debt' ? 'Project share of $15B borrowed' : 'Project share of borrowed spending'}</span>
+        </div>
+        {showReachRing && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 9, height: 9, borderRadius: '50%', border: `2px solid ${selectedPeer.color}` }} />
+            <span>{selectedPeer.milesFor15B} mi vs NYC 3.5 mi for $15B</span>
+          </div>
+        )}
       </div>
 
       {/* Hover Tooltip */}

@@ -31,6 +31,9 @@ export interface CapitalBucket {
   id: BucketId;
   name: string;
   shortName: string;
+  plainName: string;
+  plainFlag: string;
+  plainWhen: string;
   crzAllocationB: number;
   cashYr1AllocatedM: number; // illustrative early borrowed spend share (~$496M total)
   agency: 'NYCT (80%)' | 'NYCT / Commuter Rail' | 'LIRR (10%) & Metro-North (10%)';
@@ -425,6 +428,9 @@ export const CBD_HUB_COORDS: [number, number] = [-73.9815, 40.7485]; // Midtown 
 export const CAPITAL_BUCKETS: CapitalBucket[] = [
   {
     id: 'sgr',
+    plainName: "Basic Repairs",
+    plainFlag: "Big bundled repair contracts often draw only 1–2 bidders, and about 21% of costs go to consultants vs. 5–10% abroad.",
+    plainWhen: "Rolling repairs, 2025–2032",
     name: 'State of Good Repair',
     shortName: 'SGR',
     crzAllocationB: 5.0,
@@ -458,6 +464,9 @@ export const CAPITAL_BUCKETS: CapitalBucket[] = [
   },
   {
     id: 'sas2',
+    plainName: "2nd Ave Subway",
+    plainFlag: "About $4.3B per mile — among the most expensive subway miles in the world, and not due until Fall 2032.",
+    plainWhen: "Opens Fall 2032",
     name: 'Second Avenue Subway Ph 2',
     shortName: 'SAS Ph 2',
     crzAllocationB: 3.0,
@@ -500,6 +509,9 @@ export const CAPITAL_BUCKETS: CapitalBucket[] = [
   },
   {
     id: 'cbtc',
+    plainName: "Subway Signals",
+    plainFlag: "Only 1–2 companies bid on NYC's custom signal systems, which keeps prices high.",
+    plainWhen: "Multi-year rollout",
     name: 'CBTC Signal Modernization',
     shortName: 'CBTC',
     crzAllocationB: 3.0,
@@ -556,6 +568,9 @@ export const CAPITAL_BUCKETS: CapitalBucket[] = [
   },
   {
     id: 'ada',
+    plainName: "Elevators & Ramps",
+    plainFlag: "$66M–$110M per elevator station, vs. about $1.5M in Milan.",
+    plainWhen: "25+ stations, ongoing",
     name: 'ADA Accessibility',
     shortName: 'ADA',
     crzAllocationB: 2.0,
@@ -588,6 +603,9 @@ export const CAPITAL_BUCKETS: CapitalBucket[] = [
   },
   {
     id: 'rolling',
+    plainName: "New Trains & Buses",
+    plainFlag: "For context, a no-bid subway car order cost $3.97M per car; new trains arrive 2029–2032, years after tolls began.",
+    plainWhen: "New trains 2029–2032",
     name: 'Railcars & Buses',
     shortName: 'Railcars',
     crzAllocationB: 2.0,
@@ -730,3 +748,15 @@ export function createCirclePolygon(
   }
   return coords;
 }
+
+// ---- v2 plain-English helpers ----
+export const PLAIN_MILESTONES: Record<number, string> = {
+  2025: 'Toll launches Jan 5 · $562M net in year one, beating the $500M target',
+  2026: 'Court keeps tolling alive (Mar 3) · $13.1B in long-term bonds approved (Dec 14)',
+  2027: 'Appeals court hearing (March) · $500M bridge loan due Oct 1 · long-term bonds begin',
+  2028: 'Toll rises to $12 so borrowing can be repaid',
+  2029: 'New M9A trains start arriving · loan payments on principal begin soon',
+  2030: 'Payments on the borrowed principal begin in full',
+  2031: 'Toll rises to $15 — already assumed in the bond math',
+  2032: '2nd Ave Subway Phase 2 target opening (Fall) · last new trains delivered',
+};

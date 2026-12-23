@@ -1,20 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { sankey, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
+import { sankey, sankeyLeft, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
+import { ChevronDown, ChevronUp, Compass, Receipt } from 'lucide-react';
+import { useTollStore, LeftTab } from '../store/useTollStore';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Compass,
-  Gauge,
-  Globe,
-  Lock,
-  Receipt,
-  TrendingUp,
-} from 'lucide-react';
-import { useTollStore } from '../store/useTollStore';
-import {
-  BucketId,
   CAPITAL_BUCKETS,
-  DEBT_STACK,
   INTERNATIONAL_PEERS,
   NYU_TCP_MULTIPLIERS,
   VENDORS,
@@ -25,20 +14,17 @@ interface SNodeExtra {
   id: string;
   label: string;
   sublabel: string;
+  tip: string;
   color: string;
-  bucketId?: BucketId;
+  bucketId?: string;
   stage: number;
 }
-
 interface SLinkExtra {
   id: string;
   color: string;
-  bucketId?: BucketId;
-  isOpex?: boolean;
+  bucketId?: string;
 }
-
 interface ActiveParticle {
-  id: number;
   linkIndex: number;
   progress: number;
   speed: number;
@@ -46,372 +32,213 @@ interface ActiveParticle {
   radius: number;
 }
 
+const TABS: { id: LeftTab; label: string }[] = [
+  { id: 'follow', label: 'Follow Your $9' },
+  { id: 'cashdebt', label: 'Cash vs. Debt' },
+  { id: 'global', label: 'Global Cost Check' },
+];
+
 export const LockboxSankeyPane: React.FC = () => {
+  const { leftTab, setLeftTab, selectedYear } = useTollStore();
+  const yearData = getYearData(selectedYear);
+  const tabLabel = leftTab === 'follow' ? `Follow Your $${yearData.tollRate}` : TABS.find((t) => t.id === leftTab)!.label;
+
+  return (
+    <>
+      <div role="tablist" aria-label="Money plumbing views" style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}>
+        {TABS.map((t) => {
+          const active = leftTab === t.id;
+          const label = t.id === 'follow' ? `Follow Your $${yearData.tollRate}` : t.label;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setLeftTab(t.id)}
+              style={{
+                flex: 1,
+                padding: '7px 6px',
+                borderRadius: 7,
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                background: active ? 'rgba(245, 158, 11, 0.18)' : 'transparent',
+                color: active ? '#fde68a' : '#94a3b8',
+                boxShadow: active ? 'inset 0 0 0 1px rgba(245,158,11,0.4)' : 'none',
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <div aria-label={tabLabel} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {leftTab === 'follow' && <FollowTab />}
+        {leftTab === 'cashdebt' && <CashDebtTab />}
+        {leftTab === 'global' && <GlobalTab />}
+      </div>
+    </>
+  );
+};
+
+const Takeaway: React.FC<{ accent: string; children: React.ReactNode }> = ({ accent, children }) => (
+  <p
+    style={{
+      margin: 0,
+      padding: '11px 13px',
+      borderRadius: 10,
+      background: '#111927',
+      borderLeft: `3px solid ${accent}`,
+      border: '1px solid rgba(148,163,184,0.14)',
+      borderLeftWidth: 3,
+      borderLeftColor: accent,
+      fontSize: '13.5px',
+      lineHeight: 1.5,
+      color: '#f1f5f9',
+      fontWeight: 500,
+    }}
+  >
+    {children}
+  </p>
+);
+
+/* ---------------- Tab 1: Follow Your $9 ---------------- */
+const FollowTab: React.FC = () => {
   const {
     selectedYear,
-    viewMode,
     selectedBucketId,
     hoveredBucketId,
     selectBucket,
     setHoveredBucket,
-    peerIndex,
-    setPeerIndex,
-    showReachRing,
-    setShowReachRing,
     lastPulseAt,
-    setMobileTab,
+    viewMode,
   } = useTollStore();
-
   const yearData = getYearData(selectedYear);
-  const selectedPeer = INTERNATIONAL_PEERS[peerIndex] ?? INTERNATIONAL_PEERS[1];
-  const nycPeer = INTERNATIONAL_PEERS[0];
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [svgWidth, setSvgWidth] = useState(540);
-  const svgHeight = 355;
-
-  // Track SVG link path elements so animated particles follow exact cubic curves
+  const [svgWidth, setSvgWidth] = useState(480);
+  const svgHeight = 420;
+  const narrow = svgWidth < 420;
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const [particles, setParticles] = useState<
-    { x: number; y: number; color: string; r: number }[]
-  >([]);
-  const activeParticlesRef = useRef<ActiveParticle[]>([]);
-  const particleIdRef = useRef(0);
+  const activeRef = useRef<ActiveParticle[]>([]);
+  const [particles, setParticles] = useState<{ x: number; y: number; color: string; r: number }[]>([]);
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const w = Math.max(320, Math.floor(entry.contentRect.width));
-        setSvgWidth(w);
-      }
+      for (const e of entries) setSvgWidth(Math.max(300, Math.floor(e.contentRect.width)));
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Build D3-Sankey layout dynamically reacting to selectedYear and viewMode
   const graph = useMemo(() => {
-    const gross = yearData.grossM;
-    const transcoreVal = +(yearData.opexM * VENDORS[0].shareOfOpex).toFixed(1);
-    const conduentVal = +(yearData.opexM * VENDORS[1].shareOfOpex).toFixed(1);
+    const opex = yearData.opexM;
     const net = yearData.netM;
-
-    // Scale output flows smoothly so Sankey proportions stay readable in both Cash and Debt modes
-    const lockboxOutTotal = net;
-    const nyctOut = +(lockboxOutTotal * 0.8).toFixed(1);
-    const lirrOut = +(lockboxOutTotal * 0.1).toFixed(1);
-    const mnrOut = +(lockboxOutTotal * 0.1).toFixed(1);
-
-    // Split into 5 capital buckets (proportional to $15B CRZ program: 5, 3, 3, 2, 2)
-    // NYCT (80%) feeds SGR (3.5/15), SAS Ph2 (3/15), CBTC (3/15), ADA (2/15), Buses (0.5/15)
-    // LIRR (10%) feeds SGR (0.75/15) + Railcars (0.75/15)
-    // MNR (10%) feeds SGR (0.75/15) + Railcars (0.75/15)
-    const unit = lockboxOutTotal / 15;
+    const unit = net / 15;
 
     const nodes: SNodeExtra[] = [
-      {
-        id: 'gross',
-        label: `60th St Tolls ($${yearData.tollRate})`,
-        sublabel: `$${gross.toFixed(1)}M gross`,
-        color: '#f59e0b',
-        stage: 0,
-      },
-      {
-        id: 'transcore',
-        label: 'TransCore LP',
-        sublabel: '$507.24M roadside',
-        color: '#f97316',
-        stage: 1,
-      },
-      {
-        id: 'conduent',
-        label: 'Conduent CSC',
-        sublabel: '~$488M E-ZPass/TBM',
-        color: '#fb923c',
-        stage: 1,
-      },
-      {
-        id: 'tank',
-        label: viewMode === 'debt' ? 'TBTA Debt Tank' : 'Bridge Collateral',
-        sublabel:
-          viewMode === 'debt'
-            ? `$${net.toFixed(0)}M → $15B Bonds`
-            : `$${net.toFixed(0)}M → $1.75B Notes`,
-        color: viewMode === 'debt' ? '#ef4444' : '#10b981',
-        stage: 1,
-      },
-      {
-        id: 'nyct',
-        label: 'NYCT (80%)',
-        sublabel: 'NY PAL § 553-j',
-        color: '#06b6d4',
-        stage: 2,
-      },
-      {
-        id: 'lirr',
-        label: 'LIRR (10%)',
-        sublabel: 'Commuter Rail',
-        color: '#38bdf8',
-        stage: 2,
-      },
-      {
-        id: 'mnr',
-        label: 'Metro-North (10%)',
-        sublabel: 'Commuter Rail',
-        color: '#60a5fa',
-        stage: 2,
-      },
+      { id: 'gross', label: `Your $${yearData.tollRate} toll`, sublabel: `$${yearData.grossM.toFixed(0)}M collected`, tip: `${yearData.dataNote}: $${yearData.grossM.toFixed(2)}M gross`, color: '#f59e0b', stage: 0 },
+      { id: 'cameras', label: narrow ? 'Cameras' : 'Toll Cameras', sublabel: 'Roadside readers', tip: `${VENDORS[0].name} — ${VENDORS[0].contractValue} roadside. ${VENDORS[0].detail}`, color: '#f97316', stage: 1 },
+      { id: 'billing', label: narrow ? 'Billing' : 'Toll Billing', sublabel: 'E-ZPass & by mail', tip: `${VENDORS[1].name} — ${VENDORS[1].contractValue} E-ZPass/Tolls by Mail CSC. ${VENDORS[1].detail}`, color: '#fb923c', stage: 1 },
+      { id: 'tank', label: 'Borrowing Engine', sublabel: viewMode === 'cash' ? 'Backs bridge loans' : 'Backs $15B borrowed', tip: viewMode === 'cash' ? 'Year 1 net cash backed $1.75B in short-term bridge loans.' : 'Net toll revenue backs $15B in MTA borrowing.', color: viewMode === 'cash' ? '#10b981' : '#ef4444', stage: 1 },
+      { id: 'nyct', label: 'Subways & Buses', sublabel: '80%', tip: 'NY PAL § 553-j: 80% to NYCT (subways & buses)', color: '#06b6d4', stage: 2 },
+      { id: 'lirr', label: 'LIRR', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to LIRR', color: '#38bdf8', stage: 2 },
+      { id: 'mnr', label: 'Metro-North', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to Metro-North', color: '#60a5fa', stage: 2 },
       ...CAPITAL_BUCKETS.map((b) => ({
         id: b.id,
-        label: b.shortName,
-        sublabel:
-          viewMode === 'debt'
-            ? `$${b.crzAllocationB.toFixed(0)}B Bonded`
-            : `~$${b.cashYr1AllocatedM}M Borrowed`,
+        label: b.plainName,
+        sublabel: `$${b.crzAllocationB.toFixed(0)}B`,
+        tip: `${b.name} — click for the receipt`,
         color: b.color,
         bucketId: b.id,
         stage: 3,
       })),
     ];
-
-    const idx = (id: string) => nodes.findIndex((n) => n.id === id);
-
+      const idx = (id: string) => nodes.findIndex((n) => n.id === id);
     const links = [
-      { source: idx('gross'), target: idx('transcore'), value: transcoreVal, id: 'g-tc', color: '#f97316', isOpex: true },
-      { source: idx('gross'), target: idx('conduent'), value: conduentVal, id: 'g-cd', color: '#fb923c', isOpex: true },
-      { source: idx('gross'), target: idx('tank'), value: net, id: 'g-tank', color: '#f59e0b' },
-
-      { source: idx('tank'), target: idx('nyct'), value: nyctOut, id: 't-nyct', color: '#06b6d4' },
-      { source: idx('tank'), target: idx('lirr'), value: lirrOut, id: 't-lirr', color: '#38bdf8' },
-      { source: idx('tank'), target: idx('mnr'), value: mnrOut, id: 't-mnr', color: '#60a5fa' },
-
-      // NYCT -> 5 buckets
-      { source: idx('nyct'), target: idx('sgr'), value: +(unit * 3.5).toFixed(1), id: 'nyct-sgr', color: '#38bdf8', bucketId: 'sgr' as BucketId },
-      { source: idx('nyct'), target: idx('sas2'), value: +(unit * 3.0).toFixed(1), id: 'nyct-sas2', color: '#ef4444', bucketId: 'sas2' as BucketId },
-      { source: idx('nyct'), target: idx('cbtc'), value: +(unit * 3.0).toFixed(1), id: 'nyct-cbtc', color: '#10b981', bucketId: 'cbtc' as BucketId },
-      { source: idx('nyct'), target: idx('ada'), value: +(unit * 2.0).toFixed(1), id: 'nyct-ada', color: '#a855f7', bucketId: 'ada' as BucketId },
-      { source: idx('nyct'), target: idx('rolling'), value: +(unit * 0.5).toFixed(1), id: 'nyct-roll', color: '#f59e0b', bucketId: 'rolling' as BucketId },
-
-      // LIRR -> SGR & Railcars
-      { source: idx('lirr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'lirr-sgr', color: '#38bdf8', bucketId: 'sgr' as BucketId },
-      { source: idx('lirr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'lirr-roll', color: '#f59e0b', bucketId: 'rolling' as BucketId },
-
-      // Metro-North -> SGR & Railcars
-      { source: idx('mnr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'mnr-sgr', color: '#38bdf8', bucketId: 'sgr' as BucketId },
-      { source: idx('mnr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'mnr-roll', color: '#f59e0b', bucketId: 'rolling' as BucketId },
+      { source: idx('gross'), target: idx('cameras'), value: +(opex * VENDORS[0].shareOfOpex).toFixed(1), id: 'a', color: '#f97316' },
+      { source: idx('gross'), target: idx('billing'), value: +(opex * VENDORS[1].shareOfOpex).toFixed(1), id: 'b', color: '#fb923c' },
+      { source: idx('gross'), target: idx('tank'), value: net, id: 'c', color: '#f59e0b' },
+      { source: idx('tank'), target: idx('nyct'), value: +(net * 0.8).toFixed(1), id: 'd', color: '#06b6d4' },
+      { source: idx('tank'), target: idx('lirr'), value: +(net * 0.1).toFixed(1), id: 'e', color: '#38bdf8' },
+      { source: idx('tank'), target: idx('mnr'), value: +(net * 0.1).toFixed(1), id: 'f', color: '#60a5fa' },
+      { source: idx('nyct'), target: idx('sgr'), value: +(unit * 3.5).toFixed(1), id: 'g', color: '#38bdf8', bucketId: 'sgr' },
+      { source: idx('nyct'), target: idx('sas2'), value: +(unit * 3.0).toFixed(1), id: 'h', color: '#ef4444', bucketId: 'sas2' },
+      { source: idx('nyct'), target: idx('cbtc'), value: +(unit * 3.0).toFixed(1), id: 'i', color: '#10b981', bucketId: 'cbtc' },
+      { source: idx('nyct'), target: idx('ada'), value: +(unit * 2.0).toFixed(1), id: 'j', color: '#a855f7', bucketId: 'ada' },
+      { source: idx('nyct'), target: idx('rolling'), value: +(unit * 0.5).toFixed(1), id: 'k', color: '#f59e0b', bucketId: 'rolling' },
+      { source: idx('lirr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'l', color: '#38bdf8', bucketId: 'sgr' },
+      { source: idx('lirr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'm', color: '#f59e0b', bucketId: 'rolling' },
+      { source: idx('mnr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'n', color: '#38bdf8', bucketId: 'sgr' },
+      { source: idx('mnr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'o', color: '#f59e0b', bucketId: 'rolling' },
     ];
+    const gen = sankey<SNodeExtra, SLinkExtra>()
+      .nodeWidth(11)
+      .nodePadding(22)
+      .nodeAlign(sankeyLeft)
+      .extent([[6, 12], [Math.max(220, svgWidth - (narrow ? 104 : 124)), svgHeight - 12]]);
+    return gen({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }) as SankeyGraph<SNodeExtra, SLinkExtra>;
+  }, [svgWidth, yearData, viewMode, narrow]);
 
-    const generator = sankey<SNodeExtra, SLinkExtra>()
-      .nodeWidth(12)
-      .nodePadding(13)
-      .extent([
-        [8, 16],
-        [Math.max(300, svgWidth - 115), svgHeight - 16],
-      ]);
-
-    return generator({
-      nodes: nodes.map((n) => ({ ...n })),
-      links: links.map((l) => ({ ...l })),
-    }) as SankeyGraph<SNodeExtra, SLinkExtra>;
-  }, [svgWidth, yearData, viewMode]);
-
-  // Spawn burst of particles whenever user clicks "Cross 60th St ($9)"
   useEffect(() => {
     if (!lastPulseAt) return;
     const burst: ActiveParticle[] = [];
-    // Wave 1: Gross -> Vendors & Debt Tank
-    [0, 1, 2, 2, 2].forEach((linkIndex, i) => {
-      burst.push({
-        id: ++particleIdRef.current,
-        linkIndex,
-        progress: -i * 0.08,
-        speed: 0.022 + Math.random() * 0.008,
-        color: linkIndex < 2 ? '#fb923c' : '#fbbf24',
-        radius: linkIndex === 2 ? 5.5 : 4,
-      });
-    });
-    // Wave 2: Tank -> NYCT / LIRR / MNR
-    [3, 3, 4, 5].forEach((linkIndex, i) => {
-      burst.push({
-        id: ++particleIdRef.current,
-        linkIndex,
-        progress: -0.45 - i * 0.07,
-        speed: 0.022,
-        color: '#34d399',
-        radius: 4.5,
-      });
-    });
-    // Wave 3: Lockbox -> 5 Capital Buckets
-    [6, 7, 8, 9, 10, 11, 12, 13, 14].forEach((linkIndex, i) => {
-      const link = graph.links[linkIndex];
-      burst.push({
-        id: ++particleIdRef.current,
-        linkIndex,
-        progress: -0.92 - (i % 5) * 0.06,
-        speed: 0.021,
-        color: link?.color ?? '#38bdf8',
-        radius: 4.2,
-      });
-    });
-    activeParticlesRef.current = [...activeParticlesRef.current.slice(-40), ...burst];
+    [0, 1, 2, 2, 2].forEach((li, i) => burst.push({ linkIndex: li, progress: -i * 0.08, speed: 0.02, color: li < 2 ? '#fb923c' : '#fbbf24', radius: li === 2 ? 5.5 : 4 }));
+    [3, 3, 4, 5].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.45 - i * 0.07, speed: 0.02, color: '#34d399', radius: 4.5 }));
+    [6, 7, 8, 9, 10, 11, 12, 13, 14].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.92 - (i % 5) * 0.06, speed: 0.019, color: graph.links[li]?.color ?? '#38bdf8', radius: 4.2 }));
+    activeRef.current = [...activeRef.current.slice(-30), ...burst];
   }, [lastPulseAt, graph.links]);
 
-  // Ambient + triggered particle animation loop
   useEffect(() => {
-    let rafId = 0;
+    let raf = 0;
     let frame = 0;
-
     const tick = () => {
       frame++;
-      // Spawn subtle ambient particle every ~28 frames
-      if (frame % 28 === 0 && activeParticlesRef.current.length < 24) {
-        const linkIndex = Math.floor(Math.random() * graph.links.length);
-        const link = graph.links[linkIndex];
-        activeParticlesRef.current.push({
-          id: ++particleIdRef.current,
-          linkIndex,
-          progress: 0,
-          speed: 0.009 + Math.random() * 0.006,
-          color: link?.color ?? '#fbbf24',
-          radius: 3,
-        });
+      if (frame % 30 === 0 && activeRef.current.length < 18) {
+        const li = Math.floor(Math.random() * graph.links.length);
+        activeRef.current.push({ linkIndex: li, progress: 0, speed: 0.008, color: graph.links[li]?.color ?? '#fbbf24', radius: 3 });
       }
-
-      const nextList: ActiveParticle[] = [];
-      const rendered: { x: number; y: number; color: string; r: number }[] = [];
-
-      for (const p of activeParticlesRef.current) {
+      const keep: ActiveParticle[] = [];
+      const out: { x: number; y: number; color: string; r: number }[] = [];
+      for (const p of activeRef.current) {
         p.progress += p.speed;
         if (p.progress > 1) continue;
-        nextList.push(p);
+        keep.push(p);
         if (p.progress < 0) continue;
-        const pathEl = pathRefs.current[p.linkIndex];
-        if (!pathEl) continue;
-        const len = pathEl.getTotalLength();
-        const pt = pathEl.getPointAtLength(len * p.progress);
-        rendered.push({ x: pt.x, y: pt.y, color: p.color, r: p.radius });
+        const el = pathRefs.current[p.linkIndex];
+        if (!el) continue;
+        const pt = el.getPointAtLength(el.getTotalLength() * p.progress);
+        out.push({ x: pt.x, y: pt.y, color: p.color, r: p.radius });
       }
-
-      activeParticlesRef.current = nextList;
-      setParticles(rendered);
-      rafId = requestAnimationFrame(tick);
+      activeRef.current = keep;
+      setParticles(out);
+      raf = requestAnimationFrame(tick);
     };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [graph.links]);
 
-  const linkPathGen = useMemo(() => sankeyLinkHorizontal(), []);
-
-  const leverageRatio = (15000 / yearData.netM).toFixed(1);
-  const ratioVsNyc = (selectedPeer.milesFor15B / nycPeer.milesFor15B).toFixed(1);
+  const linkGen = useMemo(() => sankeyLinkHorizontal(), []);
+  const vendorShare = (yearData.tollRate * yearData.opexPct) / 100;
+  const netShare = yearData.tollRate - vendorShare;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {/* Live KPI Telemetry Strip */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          gap: '8px',
-        }}
-      >
-        <div className="kpi-box" style={kpiBoxStyle}>
-          <span style={kpiLabelStyle}>GROSS ({yearData.year})</span>
-          <span className="font-mono-num" style={{ fontSize: '15px', fontWeight: 800, color: '#fbbf24' }}>
-            ${yearData.grossM.toFixed(1)}M
-          </span>
-          <span style={kpiSubStyle}>{yearData.isActual ? 'Verified' : 'Projected'}</span>
-        </div>
-        <div className="kpi-box" style={kpiBoxStyle}>
-          <span style={kpiLabelStyle}>VENDOR OPEX</span>
-          <span className="font-mono-num" style={{ fontSize: '15px', fontWeight: 800, color: '#fb923c' }}>
-            {yearData.opexPct.toFixed(1)}%
-          </span>
-          <span style={kpiSubStyle}>${yearData.opexMonthlyM.toFixed(1)}M/mo</span>
-        </div>
-        <div className="kpi-box" style={kpiBoxStyle}>
-          <span style={kpiLabelStyle}>NET LOCKBOX</span>
-          <span className="font-mono-num" style={{ fontSize: '15px', fontWeight: 800, color: '#34d399' }}>
-            ${yearData.netM.toFixed(1)}M
-          </span>
-          <span style={kpiSubStyle}>Cum. ${yearData.cumulativeNetB.toFixed(2)}B</span>
-        </div>
-        <div className="kpi-box" style={kpiBoxStyle}>
-          <span style={kpiLabelStyle}>{viewMode === 'debt' ? 'DEBT LEVERAGE' : 'BRIDGE STACK'}</span>
-          <span
-            className="font-mono-num"
-            style={{
-              fontSize: '15px',
-              fontWeight: 800,
-              color: viewMode === 'debt' ? '#f87171' : '#38bdf8',
-            }}
-          >
-            {viewMode === 'debt' ? `${leverageRatio}×` : '$1.75B'}
-          </span>
-          <span style={kpiSubStyle}>
-            {viewMode === 'debt' ? 'Backs $15B' : '~$496M spent'}
-          </span>
-        </div>
-      </div>
+    <>
+      <Takeaway accent="#f59e0b">
+        Out of every <strong style={{ color: '#fbbf24' }}>${yearData.tollRate}</strong> toll in {selectedYear}, about{' '}
+        <strong style={{ color: '#fb923c' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
+        <strong style={{ color: '#34d399' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
+        {!yearData.isActual && <span style={{ color: '#94a3b8' }}> (projected)</span>}
+      </Takeaway>
 
-      {/* Concept B: D3-Sankey Hydraulic Plumbing Card */}
-      <section style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            marginBottom: '6px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Lock size={14} color="#10b981" />
-            <h2 style={cardTitleStyle}>LOCKBOX PRESSURE CHAMBER · D3-SANKEY</h2>
-          </div>
-          <span
-            style={{
-              fontSize: '10.5px',
-              color: '#94a3b8',
-              background: 'rgba(15, 23, 42, 0.8)',
-              padding: '2px 8px',
-              borderRadius: 999,
-              border: '1px solid rgba(148,163,184,0.18)',
-            }}
-          >
-            Click any capital bucket to audit &amp; fly 3D map
-          </span>
-        </div>
-
-        {/* Stage Column Headers */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1.15fr 1fr 1.15fr',
-            fontSize: '9.5px',
-            fontWeight: 700,
-            letterSpacing: '0.06em',
-            color: '#64748b',
-            textTransform: 'uppercase',
-            padding: '0 6px 2px',
-          }}
-        >
-          <span>1. Toll Intake</span>
-          <span>2. Opex &amp; Debt Tank</span>
-          <span>3. § 553-j Split</span>
-          <span style={{ textAlign: 'right' }}>4. 5 Capital Buckets</span>
-        </div>
-
+      <section style={card}>
         <div ref={containerRef} style={{ width: '100%', position: 'relative' }}>
-          <svg
-            width={svgWidth}
-            height={svgHeight}
-            style={{ display: 'block', overflow: 'visible' }}
-          >
+          <svg width={svgWidth} height={svgHeight} style={{ display: 'block', overflow: 'visible' }}>
             <defs>
               <filter id="glow-particle" x="-50%" y="-50%" width="200%" height="200%">
                 <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -421,142 +248,103 @@ export const LockboxSankeyPane: React.FC = () => {
                 </feMerge>
               </filter>
             </defs>
-
-            {/* Sankey Links */}
             <g fill="none">
               {graph.links.map((link, i) => {
-                const d = linkPathGen(link) ?? '';
-                const isSelected =
-                  selectedBucketId !== null && link.bucketId === selectedBucketId;
-                const isHovered =
-                  hoveredBucketId !== null && link.bucketId === hoveredBucketId;
-                const isDimmed =
-                  selectedBucketId !== null &&
-                  link.bucketId !== undefined &&
-                  link.bucketId !== selectedBucketId;
-
+                const sel = selectedBucketId !== null && link.bucketId === selectedBucketId;
+                const hov = hoveredBucketId !== null && link.bucketId === hoveredBucketId;
+                const dim = selectedBucketId !== null && link.bucketId !== undefined && link.bucketId !== selectedBucketId;
                 return (
                   <path
                     key={link.id}
-                    ref={(el) => {
-                      pathRefs.current[i] = el;
-                    }}
-                    d={d}
+                    ref={(el) => { pathRefs.current[i] = el; }}
+                    d={linkGen(link) ?? ''}
                     stroke={link.color}
                     strokeWidth={Math.max(2, link.width ?? 2)}
-                    strokeOpacity={
-                      isSelected || isHovered ? 0.72 : isDimmed ? 0.1 : 0.28
-                    }
-                    style={{
-                      cursor: link.bucketId ? 'pointer' : 'default',
-                      transition: 'stroke-opacity 0.2s ease',
-                    }}
-                    onMouseEnter={() => {
-                      if (link.bucketId) setHoveredBucket(link.bucketId);
-                    }}
+                    strokeOpacity={sel || hov ? 0.72 : dim ? 0.1 : 0.28}
+                    style={{ cursor: link.bucketId ? 'pointer' : 'default', transition: 'stroke-opacity 0.2s' }}
+                    onMouseEnter={() => link.bucketId && setHoveredBucket(link.bucketId as never)}
                     onMouseLeave={() => setHoveredBucket(null)}
-                    onClick={() => {
-                      if (link.bucketId) {
-                        selectBucket(link.bucketId, true);
-                      }
-                    }}
+                    onClick={() => link.bucketId && selectBucket(link.bucketId as never, true)}
                   />
                 );
               })}
             </g>
-
-            {/* Animated Toll Particles along exact SVG paths */}
             <g pointerEvents="none" filter="url(#glow-particle)">
-              {particles.map((p, idx) => (
-                <circle
-                  key={idx}
-                  cx={p.x}
-                  cy={p.y}
-                  r={p.r}
-                  fill={p.color}
-                  fillOpacity={0.95}
-                />
+              {particles.map((p, i) => (
+                <circle key={i} cx={p.x} cy={p.y} r={p.r} fill={p.color} fillOpacity={0.95} />
               ))}
             </g>
-
-            {/* Sankey Nodes */}
             <g>
               {graph.nodes.map((node) => {
-                const x0 = node.x0 ?? 0;
-                const x1 = node.x1 ?? 0;
-                const y0 = node.y0 ?? 0;
-                const y1 = node.y1 ?? 0;
+                const x0 = node.x0 ?? 0, x1 = node.x1 ?? 0, y0 = node.y0 ?? 0, y1 = node.y1 ?? 0;
                 const h = Math.max(10, y1 - y0);
                 const isBucket = Boolean(node.bucketId);
-                const isActive =
-                  isBucket &&
-                  (selectedBucketId === node.bucketId ||
-                    hoveredBucketId === node.bucketId);
-                const labelOnLeft = node.stage === 3 ? false : x0 > svgWidth * 0.55;
-
+                const active = isBucket && (selectedBucketId === node.bucketId || hoveredBucketId === node.bucketId);
+                const fs = narrow ? 9.5 : 11;
                 return (
                   <g
                     key={node.id}
-                    style={{ cursor: isBucket ? 'pointer' : 'default' }}
-                    onMouseEnter={() => {
-                      if (node.bucketId) setHoveredBucket(node.bucketId);
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={(e) => {
+                      if (node.bucketId) setHoveredBucket(node.bucketId as never);
+                      const box = containerRef.current?.getBoundingClientRect();
+                      if (box) setTip({ x: e.clientX - box.left, y: e.clientY - box.top, text: node.tip });
                     }}
-                    onMouseLeave={() => setHoveredBucket(null)}
-                    onClick={() => {
-                      if (node.bucketId) {
-                        selectBucket(node.bucketId, true);
-                      }
-                    }}
+                    onMouseLeave={() => { setHoveredBucket(null); setTip(null); }}
+                    onClick={() => { if (node.bucketId) selectBucket(node.bucketId as never, true); }}
                   >
-                    <rect
-                      x={x0}
-                      y={y0}
-                      width={Math.max(10, x1 - x0)}
-                      height={h}
-                      rx={3}
-                      fill={node.color}
-                      fillOpacity={isActive ? 1 : 0.88}
-                      stroke={isActive ? '#ffffff' : 'rgba(255,255,255,0.18)'}
-                      strokeWidth={isActive ? 1.8 : 0.8}
-                    />
-                    <text
-                      x={labelOnLeft ? x0 - 6 : x1 + 6}
-                      y={y0 + h / 2 - 4}
-                      textAnchor={labelOnLeft ? 'end' : 'start'}
-                      fill="#f1f5f9"
-                      fontSize="11"
-                      fontWeight={isActive || isBucket ? '700' : '600'}
-                    >
-                      {node.label}
-                    </text>
-                    <text
-                      x={labelOnLeft ? x0 - 6 : x1 + 6}
-                      y={y0 + h / 2 + 9}
-                      textAnchor={labelOnLeft ? 'end' : 'start'}
-                      fill={isBucket ? '#cbd5e1' : '#94a3b8'}
-                      fontSize="9.5"
-                      className="font-mono-num"
-                    >
-                      {node.sublabel}
-                    </text>
+                    <rect x={x0} y={y0} width={Math.max(9, x1 - x0)} height={h} rx={3} fill={node.color} fillOpacity={active ? 1 : 0.88} stroke={active ? '#fff' : 'rgba(255,255,255,0.18)'} strokeWidth={active ? 1.8 : 0.8} />
+                    {node.stage === 3 ? (
+                      <>
+                        <text x={x1 + 6} y={y0 + h / 2 - 3} fill="#f1f5f9" fontSize={fs} fontWeight={700}>{node.label}</text>
+                        <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#94a3b8" fontSize={fs - 1.5} className="font-mono-num">{node.sublabel}</text>
+                      </>
+                    ) : node.stage === 2 ? (
+                      <>
+                        <text x={(x0 + x1) / 2} y={(y0 + y1) / 2 - 2} textAnchor="middle" fill="#e2e8f0" fontSize={fs - 1} fontWeight={700}
+                          stroke="#0b111e" strokeWidth={3.5} paintOrder="stroke">{node.label}</text>
+                        <text x={(x0 + x1) / 2} y={(y0 + y1) / 2 + 10} textAnchor="middle" fill="#cbd5e1" fontSize={fs - 2} className="font-mono-num"
+                          stroke="#0b111e" strokeWidth={3.5} paintOrder="stroke">{node.sublabel}</text>
+                      </>
+                    ) : node.stage === 1 && h < 70 ? (
+                      <>
+                        <text x={narrow ? x0 - 5 : x1 + 6} y={narrow ? y0 + h / 2 + 3 : y0 + h / 2 - 2} textAnchor={narrow ? 'end' : 'start'} fill="#f8fafc" fontSize={fs - 0.5} fontWeight={700}
+                          stroke="#111927" strokeWidth={3.5} paintOrder="stroke">{node.label}</text>
+                        {!narrow && (
+                          <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#cbd5e1" fontSize={fs - 2} className="font-mono-num"
+                            stroke="#111927" strokeWidth={3.5} paintOrder="stroke">{node.sublabel}</text>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <text
+                          transform={`translate(${(x0 + x1) / 2 + 3.5} ${(y0 + y1) / 2}) rotate(-90)`}
+                          textAnchor="middle"
+                          fill="#f8fafc"
+                          fontSize={fs - 0.5}
+                          fontWeight={700}
+                          stroke="#0b111e"
+                          strokeWidth={3.5}
+                          paintOrder="stroke"
+                        >
+                          {node.stage === 0 ? `${node.label} · ${node.sublabel}` : `${node.label} · ${node.sublabel}`}
+                        </text>
+                      </>
+                    )}
+                    <title>{node.tip}</title>
                   </g>
                 );
               })}
             </g>
           </svg>
+          {tip && (
+            <div style={{ position: 'absolute', left: Math.min(tip.x + 12, Math.max(0, svgWidth - 230)), top: tip.y + 14, pointerEvents: 'none', background: 'rgba(7,11,18,0.95)', border: '1px solid rgba(148,163,184,0.3)', borderRadius: 7, padding: '6px 8px', fontSize: '10.5px', color: '#e2e8f0', maxWidth: 220, zIndex: 5 }}>
+              {tip.text}
+            </div>
+          )}
         </div>
 
-        {/* Quick Bucket Audit Pills */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '6px',
-            marginTop: '6px',
-            paddingTop: '8px',
-            borderTop: '1px solid rgba(148,163,184,0.12)',
-          }}
-        >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.12)' }}>
           {CAPITAL_BUCKETS.map((b) => {
             const active = selectedBucketId === b.id;
             return (
@@ -565,489 +353,239 @@ export const LockboxSankeyPane: React.FC = () => {
                 onClick={() => selectBucket(b.id, true)}
                 onMouseEnter={() => setHoveredBucket(b.id)}
                 onMouseLeave={() => setHoveredBucket(null)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 8px',
-                  borderRadius: 6,
-                  border: active
-                    ? `1px solid ${b.color}`
-                    : '1px solid rgba(148,163,184,0.18)',
-                  background: active ? `${b.color}22` : '#0a101d',
-                  color: active ? '#f8fafc' : '#cbd5e1',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 8px', borderRadius: 6, border: active ? `1px solid ${b.color}` : '1px solid rgba(148,163,184,0.18)', background: active ? `${b.color}22` : '#0a101d', color: active ? '#f8fafc' : '#cbd5e1', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
-                <span
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    background: b.color,
-                  }}
-                />
-                <span>{b.shortName}</span>
-                <span className="font-mono-num" style={{ color: '#94a3b8', fontSize: '10px' }}>
-                  ${b.crzAllocationB}B
-                </span>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: b.color }} />
+                <span>{b.plainName} (${b.crzAllocationB.toFixed(0)}B)</span>
                 <Receipt size={11} color="#94a3b8" />
               </button>
             );
           })}
         </div>
+        <p style={{ margin: '8px 0 0', fontSize: '10.5px', color: '#64748b' }}>
+          Tap any project to see it on the 3D map and open its receipt. Hover a box for vendor and legal details.
+        </p>
       </section>
+    </>
+  );
+};
 
-      {/* Reality Check #1: TBTA Debt-Leverage Tank vs Cash Reality Breakdown */}
-      <section
-        style={{
-          ...cardStyle,
-          borderColor:
-            viewMode === 'debt'
-              ? 'rgba(239, 68, 68, 0.35)'
-              : 'rgba(16, 185, 129, 0.35)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            marginBottom: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Gauge size={14} color={viewMode === 'debt' ? '#f87171' : '#34d399'} />
-            <h2 style={cardTitleStyle}>
-              {viewMode === 'debt'
-                ? 'REALITY CHECK #1 · DEBT-LEVERAGE MORTGAGE CHAMBER ($15B)'
-                : 'REALITY CHECK #1 · CASH REALITY (YEAR 1 ACTUALS)'}
-            </h2>
-          </div>
-          <span
-            className="font-mono-num"
-            style={{
-              fontSize: '10px',
-              fontWeight: 700,
-              padding: '2px 6px',
-              borderRadius: 4,
-              background:
-                viewMode === 'debt'
-                  ? 'rgba(239,68,68,0.16)'
-                  : 'rgba(16,185,129,0.16)',
-              color: viewMode === 'debt' ? '#fca5a5' : '#6ee7b7',
-            }}
-          >
-            {viewMode === 'debt' ? 'BOND MATH' : 'CASH FLOW'}
-          </span>
-        </div>
+/* ---------------- Tab 2: Cash vs. Debt ---------------- */
+const CashDebtTab: React.FC = () => {
+  const { viewMode, setViewMode } = useTollStore();
+  const debt = viewMode === 'debt';
 
-        {viewMode === 'debt' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <p style={{ margin: 0, fontSize: '12px', color: '#cbd5e1', lineHeight: 1.48 }}>
-              Tolls aren&apos;t paying for projects in cash — they are the <strong style={{ color: '#fca5a5' }}>mortgage payment</strong> backing{' '}
-              <strong style={{ color: '#f8fafc' }}>$15.0B</strong> in capital borrowing:{' '}
-              <strong style={{ color: '#fbbf24' }}>$13.1B</strong> planned long-term CRZ bonds (3-yr principal deferral; added to 2027 bond auth Dec 14, 2026) + PAYGO.
-            </p>
-
-            {/* Visual Leverage Bar: $9 cap vs $12/$15 requirement */}
-            <div
-              style={{
-                background: '#080d17',
-                borderRadius: 8,
-                padding: '9px 10px',
-                border: '1px solid rgba(148,163,184,0.14)',
-              }}
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}>
+        {(['debt', 'cash'] as const).map((m) => {
+          const active = viewMode === m;
+          const accent = m === 'debt' ? '#fca5a5' : '#6ee7b7';
+          return (
+            <button
+              key={m}
+              onClick={() => setViewMode(m)}
+              style={{ flex: 1, padding: '7px 8px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: '11.5px', fontWeight: 700, background: active ? (m === 'debt' ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') : 'transparent', color: active ? accent : '#94a3b8' }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: '10.5px',
-                  marginBottom: '5px',
-                }}
-              >
-                <span style={{ color: '#fbbf24', fontWeight: 700 }}>
-                  $9 Base Toll Alone Backs: ~$7B–$8B
-                </span>
-                <span style={{ color: '#f87171', fontWeight: 700 }}>
-                  Full $15B Requires 2028 ($12) &amp; 2031 ($15) Hikes
-                </span>
-              </div>
-              <div
-                style={{
-                  height: 12,
-                  borderRadius: 999,
-                  background: 'rgba(148,163,184,0.14)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                }}
-              >
-                <div
-                  style={{
-                    width: '50%',
-                    background: 'linear-gradient(90deg, #f59e0b, #fbbf24)',
-                  }}
-                  title="$9 base toll backs ~$7B–$8B"
-                />
-                <div
-                  style={{
-                    width: '25%',
-                    background: 'linear-gradient(90deg, #f97316, #ea580c)',
-                  }}
-                  title="2028 $12 step-up"
-                />
-                <div
-                  style={{
-                    width: '25%',
-                    background: 'linear-gradient(90deg, #ef4444, #b91c1c)',
-                  }}
-                  title="2031 $15 step-up"
-                />
-              </div>
-              <div
-                className="font-mono-num"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: '10px',
-                  color: '#94a3b8',
-                  marginTop: '4px',
-                }}
-              >
-                <span>$0</span>
-                <span>$7.5B ($9 cap)</span>
-                <span>$11.3B (2028 $12)</span>
-                <span>$15.0B (2031 $15)</span>
-              </div>
+              {m === 'debt' ? 'The $15B Borrowed Promise' : 'Year 1 Cash Reality'}
+            </button>
+          );
+        })}
+      </div>
+
+      {debt ? (
+        <>
+          <Takeaway accent="#ef4444">
+            The <strong style={{ color: '#fbbf24' }}>$9</strong> toll alone only covers about <strong>$7B–$8B</strong> of the{' '}
+            <strong style={{ color: '#f87171' }}>$15B</strong> borrowed. Paying back the rest depends on raising the toll to{' '}
+            <strong>$12 in 2028</strong> and <strong>$15 in 2031</strong>.
+          </Takeaway>
+          <section style={card}>
+            <h3 style={h3}>How much each toll covers</h3>
+            <div style={{ height: 16, borderRadius: 999, overflow: 'hidden', display: 'flex', background: 'rgba(148,163,184,0.14)', marginTop: 10 }}>
+              <div style={{ width: '50%', background: '#f59e0b' }} />
+              <div style={{ width: '25%', background: '#f97316' }} />
+              <div style={{ width: '25%', background: '#ef4444' }} />
             </div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <p style={{ margin: 0, fontSize: '12px', color: '#cbd5e1', lineHeight: 1.48 }}>
-              In Year 1 (2025), <strong style={{ color: '#34d399' }}>$562.03M</strong> net cash went into <strong style={{ color: '#f8fafc' }}>bridge collateral &amp; notes</strong> backing a{' '}
-              <strong style={{ color: '#38bdf8' }}>$1.75B bridge stack</strong>, while{' '}
-              <strong style={{ color: '#fbbf24' }}>~$496M</strong> in early project spend came from borrowed money.
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, fontSize: '12px' }}>
+              <Legend color="#f59e0b" text="$9 toll (today)" value="~$7B–$8B" />
+              <Legend color="#f97316" text="$12 toll (2028)" value="more of the $15B" />
+              <Legend color="#ef4444" text="$15 toll (2031)" value="full $15B" />
+            </div>
+            <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
+              The $15B is made up of <strong>$13.1B in long-term bonds</strong> plus <strong>pay-as-you-go cash</strong>. Bond payments are paused for the first 3 years, then the toll money services decades of debt.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
-              {DEBT_STACK.bridgeNotes.map((n) => (
-                <div
-                  key={n.name}
-                  style={{
-                    background: '#080d17',
-                    border: '1px solid rgba(56, 189, 248, 0.22)',
-                    borderRadius: 7,
-                    padding: '7px 8px',
-                  }}
-                >
-                  <div className="font-mono-num" style={{ fontSize: '13px', fontWeight: 800, color: '#38bdf8' }}>
-                    ${n.amountM}M
+          </section>
+        </>
+      ) : (
+        <>
+          <Takeaway accent="#10b981">
+            In year one, <strong style={{ color: '#34d399' }}>$562M</strong> in net toll cash went to back{' '}
+            <strong>$1.75B in short-term bridge loans</strong> — while about <strong style={{ color: '#fbbf24' }}>$496M</strong> of early project spending came from borrowed money.
+          </Takeaway>
+          <section style={card}>
+            <h3 style={h3}>The $1.75B in short-term bridge loans</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10 }}>
+              {[
+                { amt: 750, label: 'Short-term bridge loan (payroll tax backed)' },
+                { amt: 500, label: 'Short-term bridge loan (toll authority backed)' },
+                { amt: 500, label: 'Short-term bridge loan, due Oct 1, 2027' },
+              ].map((n, i) => (
+                <div key={i}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: 3 }}>
+                    <span style={{ color: '#cbd5e1' }}>{n.label}</span>
+                    <span className="font-mono-num" style={{ color: '#38bdf8', fontWeight: 800 }}>${n.amt}M</span>
                   </div>
-                  <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#e2e8f0', marginTop: 2 }}>
-                    {n.name}
-                  </div>
-                  <div style={{ fontSize: '9.5px', color: '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>
-                    {n.note}
+                  <div style={{ height: 8, background: 'rgba(148,163,184,0.12)', borderRadius: 999 }}>
+                    <div style={{ width: `${(n.amt / 750) * 100}%`, height: '100%', background: '#38bdf8', borderRadius: 999 }} />
                   </div>
                 </div>
               ))}
             </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '11px',
-                color: '#fde68a',
-                background: 'rgba(245,158,11,0.1)',
-                border: '1px solid rgba(245,158,11,0.28)',
-                borderRadius: 6,
-                padding: '6px 8px',
-              }}
-            >
-              <AlertTriangle size={13} color="#fbbf24" style={{ flexShrink: 0 }} />
-              <span>
-                Firewall Note: NY PAL § 553-j legally locks net revenue out of MTA&apos;s operating budget (80% NYCT / 10% LIRR / 10% Metro-North).
-              </span>
-            </div>
-          </div>
-        )}
+            <p style={{ margin: '12px 0 0', fontSize: '11.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+              By law, net toll money is kept out of the MTA's day-to-day operating budget and split 80% subways &amp; buses / 10% LIRR / 10% Metro-North. Exact loan names are in Risks &amp; Sources.
+            </p>
+          </section>
+        </>
+      )}
+
+      {/* Mortgage Multiplier tank */}
+      <section style={card}>
+        <h3 style={h3}>The Mortgage Multiplier</h3>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, marginTop: 12, justifyContent: 'center' }}>
+          <Tank label="Year 1 net toll cash" value="$0.56B" fill={0.56 / 15} color="#f59e0b" />
+          <div style={{ fontSize: '20px', color: '#64748b', paddingBottom: 40 }}>→</div>
+          <Tank label="Borrowed for transit" value="$15B" fill={1} color="#ef4444" />
+        </div>
+        <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#cbd5e1', textAlign: 'center', lineHeight: 1.5 }}>
+          About <strong className="font-mono-num" style={{ color: '#f87171' }}>27×</strong> year one's net toll cash is being borrowed against future tolls.
+        </p>
+        <p style={{ margin: '6px 0 0', fontSize: '10.5px', color: '#64748b', textAlign: 'center' }}>
+          The 3D map columns show {debt ? 'each project’s share of the $15B borrowed promise' : 'each project’s share of early borrowed spending'}.
+        </p>
       </section>
-
-      {/* Reality Check #2: International Cost-Multiplier Slider (NYU TCP 2025 PPP) */}
-      <section style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            marginBottom: '8px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Globe size={14} color="#06b6d4" />
-            <h2 style={cardTitleStyle}>REALITY CHECK #2 · WHAT $15B BUYS (NYU TCP 2025 PPP)</h2>
-          </div>
-          <button
-            onClick={() => {
-              setShowReachRing(!showReachRing);
-              if (!showReachRing) setMobileTab('map');
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '3px 8px',
-              borderRadius: 6,
-              border: showReachRing
-                ? '1px solid rgba(16, 185, 129, 0.55)'
-                : '1px solid rgba(148,163,184,0.22)',
-              background: showReachRing ? 'rgba(16, 185, 129, 0.16)' : '#0a101d',
-              color: showReachRing ? '#6ee7b7' : '#cbd5e1',
-              fontSize: '10.5px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            <Compass size={12} />
-            <span>{showReachRing ? 'Reach Ring ON (3D Map)' : 'Show Reach Ring on Map'}</span>
-          </button>
-        </div>
-
-        {/* Peer Slider */}
-        <div style={{ marginBottom: '8px' }}>
-          <input
-            type="range"
-            min={0}
-            max={INTERNATIONAL_PEERS.length - 1}
-            step={1}
-            value={peerIndex}
-            onChange={(e) => setPeerIndex(Number(e.target.value))}
-            className="civic-slider"
-            aria-label="International Subway Cost Peer Benchmark"
-          />
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: '4px',
-              marginTop: '6px',
-              flexWrap: 'wrap',
-            }}
-          >
-            {INTERNATIONAL_PEERS.map((peer, idx) => {
-              const isSelected = idx === peerIndex;
-              return (
-                <button
-                  key={peer.id}
-                  onClick={() => setPeerIndex(idx)}
-                  style={{
-                    padding: '3px 6px',
-                    borderRadius: 5,
-                    border: isSelected
-                      ? `1px solid ${peer.color}`
-                      : '1px solid rgba(148,163,184,0.14)',
-                    background: isSelected ? `${peer.color}22` : '#080d17',
-                    color: isSelected ? '#f8fafc' : '#94a3b8',
-                    fontSize: '10px',
-                    fontWeight: isSelected ? 700 : 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {peer.id === 'nyc-sas2'
-                    ? 'NYC'
-                    : peer.id === 'paris'
-                    ? 'Paris'
-                    : peer.id === 'global'
-                    ? 'Global'
-                    : peer.id === 'milan'
-                    ? 'Milan'
-                    : peer.country}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Distance Comparison Bar */}
-        <div
-          style={{
-            background: '#080d17',
-            border: '1px solid rgba(148,163,184,0.14)',
-            borderRadius: 8,
-            padding: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          {/* NYC Baseline */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: 3 }}>
-              <span style={{ color: '#fca5a5', fontWeight: 700 }}>
-                NYC SAS Ph 2 ($4.31B/mi · $2,680M/km)
-              </span>
-              <span className="font-mono-num" style={{ color: '#f87171', fontWeight: 800 }}>
-                3.5 mi
-              </span>
-            </div>
-            <div style={{ height: 8, background: 'rgba(148,163,184,0.12)', borderRadius: 999, overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${(nycPeer.milesFor15B / 68) * 100}%`,
-                  minWidth: '5%',
-                  height: '100%',
-                  background: '#ef4444',
-                  borderRadius: 999,
-                }}
-              />
-            </div>
-            <div style={{ fontSize: '9.5px', color: '#64748b', marginTop: 2 }}>
-              SAS Ph 1 benchmark: $3.93B/mi ($2,440M/km)
-            </div>
-          </div>
-
-          {/* Selected International Peer */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: 3 }}>
-              <span style={{ color: '#f1f5f9', fontWeight: 700 }}>
-                {selectedPeer.name} (${selectedPeer.costPerMileM >= 1000 ? `${(selectedPeer.costPerMileM / 1000).toFixed(2)}B` : `${selectedPeer.costPerMileM}M`}/mi · ${selectedPeer.costPerKmM}M/km)
-              </span>
-              <span className="font-mono-num" style={{ color: selectedPeer.color, fontWeight: 800 }}>
-                {selectedPeer.milesFor15B.toFixed(1)} mi ({ratioVsNyc}× NYC)
-              </span>
-            </div>
-            <div style={{ height: 10, background: 'rgba(148,163,184,0.12)', borderRadius: 999, overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${Math.min(100, (selectedPeer.milesFor15B / 68) * 100)}%`,
-                  height: '100%',
-                  background: selectedPeer.color,
-                  borderRadius: 999,
-                  transition: 'width 0.25s ease',
-                }}
-              />
-            </div>
-            {selectedPeer.extraNote && (
-              <div style={{ fontSize: '9.5px', color: '#94a3b8', marginTop: 2 }}>
-                {selectedPeer.extraNote}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* NYU TCP Root-Cause Cost Multipliers */}
-        <div style={{ marginTop: '8px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              fontSize: '10px',
-              fontWeight: 700,
-              color: '#94a3b8',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              marginBottom: '5px',
-            }}
-          >
-            <TrendingUp size={11} color="#f59e0b" />
-            <span>NYU TCP Root-Cause Multipliers (Why NYC Costs 8×–19× More)</span>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-            {NYU_TCP_MULTIPLIERS.map((m) => (
-              <div
-                key={m.label}
-                title={m.detail}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '3px 7px',
-                  borderRadius: 5,
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.28)',
-                  fontSize: '10.5px',
-                }}
-              >
-                <span style={{ color: '#cbd5e1', fontWeight: 600 }}>{m.label}</span>
-                <span className="font-mono-num" style={{ color: '#fca5a5', fontWeight: 800 }}>
-                  {m.factor}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Vendor Opex Footnote */}
-        <div
-          style={{
-            marginTop: '8px',
-            paddingTop: '8px',
-            borderTop: '1px solid rgba(148,163,184,0.12)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '6px',
-            fontSize: '10.5px',
-            color: '#94a3b8',
-          }}
-        >
-          <span>
-            Opex Vendors: <strong style={{ color: '#fdba74' }}>TransCore LP</strong> ($507.24M) &amp;{' '}
-            <strong style={{ color: '#fdba74' }}>Conduent</strong> (~$488M CSC)
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#38bdf8' }}>
-            <span>Dec 2026 CPOC: $1,799M secured</span>
-            <ArrowRight size={11} />
-          </span>
-        </div>
-      </section>
-    </div>
+    </>
   );
 };
 
-const kpiBoxStyle: React.CSSProperties = {
-  background: '#111927',
-  border: '1px solid rgba(148, 163, 184, 0.15)',
-  borderRadius: 8,
-  padding: '8px 9px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
+const Tank: React.FC<{ label: string; value: string; fill: number; color: string }> = ({ label, value, fill, color }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+    <div style={{ width: 64, height: 120, borderRadius: 8, border: `1.5px solid ${color}aa`, background: '#080d17', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.max(4, fill * 100)}%`, background: `linear-gradient(180deg, ${color}cc, ${color}66)` }} />
+    </div>
+    <span className="font-mono-num" style={{ fontSize: '14px', fontWeight: 800, color }}>{value}</span>
+    <span style={{ fontSize: '10.5px', color: '#94a3b8', textAlign: 'center', maxWidth: 100 }}>{label}</span>
+  </div>
+);
+
+const Legend: React.FC<{ color: string; text: string; value: string }> = ({ color, text, value }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <span style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
+    <span style={{ color: '#cbd5e1', flex: 1 }}>{text}</span>
+    <span className="font-mono-num" style={{ color: '#f1f5f9', fontWeight: 700 }}>{value}</span>
+  </div>
+);
+
+/* ---------------- Tab 3: Global Cost Check ---------------- */
+const GlobalTab: React.FC = () => {
+  const { peerIndex, setPeerIndex, showReachRing, setShowReachRing, setMobileTab } = useTollStore();
+  const [whyOpen, setWhyOpen] = useState(false);
+  const peer = INTERNATIONAL_PEERS[peerIndex] ?? INTERNATIONAL_PEERS[1];
+  const nyc = INTERNATIONAL_PEERS[0];
+  const ratio = (peer.milesFor15B / nyc.milesFor15B).toFixed(1);
+  const maxMi = 68;
+
+  return (
+    <>
+      <Takeaway accent={peer.color}>
+        For <strong>$15B</strong>, New York builds about <strong style={{ color: '#f87171' }}>3.5 miles</strong> of subway.{' '}
+        {peer.id === 'nyc-sas2' ? (
+          <>Pick another city below to compare.</>
+        ) : (
+          <>At {peer.name} prices, the same money builds about <strong style={{ color: peer.color }}>{peer.milesFor15B.toFixed(1)} miles</strong> — {ratio}× more.</>
+        )}
+      </Takeaway>
+
+      <section style={card}>
+        <input
+          type="range"
+          min={0}
+          max={INTERNATIONAL_PEERS.length - 1}
+          step={1}
+          value={peerIndex}
+          onChange={(e) => setPeerIndex(Number(e.target.value))}
+          className="civic-slider"
+          aria-label="Compare subway cost by country"
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+          {INTERNATIONAL_PEERS.map((p, i) => {
+            const sel = i === peerIndex;
+            const short = p.id === 'nyc-sas2' ? 'NYC' : p.id === 'paris' ? 'Paris' : p.id === 'global' ? 'Global avg' : p.id === 'milan' ? 'Milan' : p.country;
+            return (
+              <button key={p.id} onClick={() => setPeerIndex(i)} style={{ padding: '4px 8px', borderRadius: 6, border: sel ? `1px solid ${p.color}` : '1px solid rgba(148,163,184,0.16)', background: sel ? `${p.color}22` : '#080d17', color: sel ? '#f8fafc' : '#94a3b8', fontSize: '11px', fontWeight: sel ? 700 : 500, cursor: 'pointer' }}>
+                {short}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
+          {INTERNATIONAL_PEERS.map((p, i) => {
+            const sel = i === peerIndex || i === 0;
+            return (
+              <div key={p.id} style={{ opacity: sel ? 1 : 0.55 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: 4 }}>
+                  <span style={{ color: '#e2e8f0', fontWeight: sel ? 700 : 500 }}>{p.id === 'nyc-sas2' ? 'New York (2nd Ave Subway)' : p.name}</span>
+                  <span className="font-mono-num" style={{ color: p.color, fontWeight: 800 }}>{p.milesFor15B.toFixed(1)} mi</span>
+                </div>
+                <div style={{ height: i === 0 ? 9 : 11, background: 'rgba(148,163,184,0.12)', borderRadius: 999, overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.max(3, (p.milesFor15B / maxMi) * 100)}%`, height: '100%', background: p.color, borderRadius: 999, transition: 'width 0.25s' }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          onClick={() => { setShowReachRing(!showReachRing); if (!showReachRing) setMobileTab('map'); }}
+          style={{ marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 7, border: showReachRing ? `1px solid ${peer.color}` : '1px solid rgba(148,163,184,0.22)', background: showReachRing ? `${peer.color}22` : '#0a101d', color: '#e2e8f0', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+        >
+          <Compass size={13} />
+          <span>{showReachRing ? 'Comparison circles shown on 3D map' : 'Show comparison circles on 3D map'}</span>
+        </button>
+      </section>
+
+      <section style={card}>
+        <button
+          onClick={() => setWhyOpen(!whyOpen)}
+          aria-expanded={whyOpen}
+          style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', color: '#e2e8f0', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+        >
+          <span>Why NYC costs more</span>
+          {whyOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
+        {whyOpen && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10 }}>
+            {NYU_TCP_MULTIPLIERS.map((m) => (
+              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '11.5px' }}>
+                <span className="font-mono-num" style={{ color: '#fca5a5', fontWeight: 800, minWidth: 42 }}>{m.factor}</span>
+                <span style={{ color: '#e2e8f0', fontWeight: 600, minWidth: 84 }}>{m.label}</span>
+                <span style={{ color: '#94a3b8' }}>{m.detail}</span>
+              </div>
+            ))}
+            <p style={{ margin: '4px 0 0', fontSize: '10.5px', color: '#64748b' }}>Source: NYU Transit Costs Project, 2025 (purchasing-power adjusted).</p>
+          </div>
+        )}
+      </section>
+    </>
+  );
 };
 
-const kpiLabelStyle: React.CSSProperties = {
-  fontSize: '9.5px',
-  fontWeight: 700,
-  letterSpacing: '0.05em',
-  color: '#64748b',
-  textTransform: 'uppercase',
-};
-
-const kpiSubStyle: React.CSSProperties = {
-  fontSize: '10px',
-  color: '#94a3b8',
-};
-
-const cardStyle: React.CSSProperties = {
+const card: React.CSSProperties = {
   background: '#111927',
   border: '1px solid rgba(148, 163, 184, 0.16)',
   borderRadius: 10,
-  padding: '11px 12px',
+  padding: '13px 14px',
 };
+const h3: React.CSSProperties = { margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#e2e8f0' };
 
-const cardTitleStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: '11px',
-  fontWeight: 800,
-  letterSpacing: '0.06em',
-  color: '#e2e8f0',
-  textTransform: 'uppercase',
-};

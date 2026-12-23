@@ -7,6 +7,7 @@ import {
 
 export type ViewMode = 'debt' | 'cash';
 export type MobileTab = 'map' | 'plumbing';
+export type LeftTab = 'follow' | 'cashdebt' | 'global';
 
 export interface CameraTarget {
   longitude: number;
@@ -29,6 +30,7 @@ interface TollState {
   receiptOpen: boolean;
   riskStripOpen: boolean;
   mobileTab: MobileTab;
+  leftTab: LeftTab;
   cameraCommand: CameraTarget | null;
 
   selectBucket: (id: BucketId | null, flyTo?: boolean) => void;
@@ -41,6 +43,7 @@ interface TollState {
   setReceiptOpen: (open: boolean) => void;
   setRiskStripOpen: (open: boolean) => void;
   setMobileTab: (tab: MobileTab) => void;
+  setLeftTab: (tab: LeftTab) => void;
   flyToCamera: (cam: Omit<CameraTarget, 'ts'>) => void;
   resetCamera: () => void;
 }
@@ -57,6 +60,7 @@ export const useTollStore = create<TollState>((set) => ({
   receiptOpen: false,
   riskStripOpen: false,
   mobileTab: 'plumbing',
+  leftTab: 'follow',
   cameraCommand: null,
 
   selectBucket: (id, flyTo = true) =>
@@ -101,6 +105,15 @@ export const useTollStore = create<TollState>((set) => ({
   setRiskStripOpen: (open) => set({ riskStripOpen: open }),
 
   setMobileTab: (tab) => set({ mobileTab: tab }),
+
+  // Left-pane tab also drives the 3D map: reach ring shows only on Global Cost Check,
+  // and leaving Cash vs. Debt returns the map to the Debt view.
+  setLeftTab: (tab) =>
+    set((state) => ({
+      leftTab: tab,
+      showReachRing: tab === 'global',
+      viewMode: tab === 'cashdebt' ? state.viewMode : 'debt',
+    })),
 
   flyToCamera: (cam) => set({ cameraCommand: { ...cam, ts: Date.now() } }),
 

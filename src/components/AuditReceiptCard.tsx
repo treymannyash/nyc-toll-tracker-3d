@@ -1,24 +1,24 @@
-import React from 'react';
-import { AlertOctagon, Building2, Calendar, FileWarning, MapPin, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertOctagon, ChevronDown, ChevronUp, FileWarning, MapPin, X } from 'lucide-react';
 import { useTollStore } from '../store/useTollStore';
 import { DEBT_STACK, getBucketById } from '../data/nycTollData';
 
 export const AuditReceiptCard: React.FC = () => {
-  const { selectedBucketId, receiptOpen, setReceiptOpen, flyToCamera, setMobileTab } =
-    useTollStore();
+  const { selectedBucketId, receiptOpen, setReceiptOpen, flyToCamera, setMobileTab } = useTollStore();
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const bucket = getBucketById(selectedBucketId);
   if (!receiptOpen || !bucket) return null;
 
   return (
     <aside
-      aria-label="Project Audit Receipt Card"
+      aria-label="Project receipt"
       style={{
         position: 'fixed',
         right: 16,
-        bottom: 92,
-        width: 'min(410px, calc(100vw - 24px))',
-        maxHeight: 'calc(100dvh - 170px)',
+        bottom: 84,
+        width: 'min(390px, calc(100vw - 24px))',
+        maxHeight: 'calc(100dvh - 160px)',
         overflowY: 'auto',
         background: 'rgba(11, 17, 30, 0.96)',
         backdropFilter: 'blur(12px)',
@@ -32,157 +32,102 @@ export const AuditReceiptCard: React.FC = () => {
         gap: '10px',
       }}
     >
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: 3 }}>
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: '50%',
-                background: bucket.color,
-              }}
-            />
-            <span
-              className="font-mono-num"
-              style={{
-                fontSize: '10px',
-                fontWeight: 800,
-                color: bucket.color,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-              }}
-            >
-              AUDIT RECEIPT · REALITY CHECK #3
-            </span>
-          </div>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
-            {bucket.name}
-          </h3>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: 2 }}>
-            {bucket.lockboxShare}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: bucket.color }} />
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>{bucket.plainName}</h3>
         </div>
         <button
           onClick={() => setReceiptOpen(false)}
-          aria-label="Close Audit Receipt"
-          style={{
-            background: 'rgba(148,163,184,0.12)',
-            border: '1px solid rgba(148,163,184,0.2)',
-            borderRadius: 6,
-            color: '#cbd5e1',
-            padding: 5,
-            cursor: 'pointer',
-            display: 'flex',
-          }}
+          aria-label="Close receipt"
+          style={{ background: 'rgba(148,163,184,0.12)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 6, color: '#cbd5e1', padding: 5, cursor: 'pointer', display: 'flex' }}
         >
           <X size={14} />
         </button>
       </div>
 
-      {/* Key Figures Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px' }}>
-        <div
-          style={{
-            background: '#080d17',
-            border: '1px solid rgba(148,163,184,0.14)',
-            borderRadius: 8,
-            padding: '7px 9px',
-          }}
-        >
-          <div style={{ fontSize: '9.5px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-            CRZ Bond Allocation
-          </div>
-          <div className="font-mono-num" style={{ fontSize: '16px', fontWeight: 800, color: bucket.color }}>
-            ${bucket.crzAllocationB.toFixed(1)}B
-          </div>
-          <div style={{ fontSize: '10px', color: '#94a3b8' }}>
-            of $15.0B TBTA promise
+        <div style={tile}>
+          <div style={tileLabel}>Share of $15B</div>
+          <div className="font-mono-num" style={{ fontSize: '20px', fontWeight: 800, color: bucket.color }}>
+            ${bucket.crzAllocationB.toFixed(0)}B
           </div>
         </div>
-        <div
-          style={{
-            background: '#080d17',
-            border: '1px solid rgba(148,163,184,0.14)',
-            borderRadius: 8,
-            padding: '7px 9px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '9.5px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-            <Calendar size={10} />
-            <span>Target Timeline</span>
-          </div>
-          <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f1f5f9', marginTop: 3 }}>
-            {bucket.timeline}
-          </div>
-          <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 1 }}>
-            {bucket.totalProjectBudget}
-          </div>
+        <div style={tile}>
+          <div style={tileLabel}>When it's done</div>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#f1f5f9', marginTop: 4 }}>{bucket.plainWhen}</div>
         </div>
       </div>
 
-      {/* Warning Banner: "Enabled by" Tag / No Project-Level Toll Ledger */}
-      <div
-        style={{
-          background: 'rgba(245, 158, 11, 0.11)',
-          border: '1px solid rgba(245, 158, 11, 0.38)',
-          borderRadius: 8,
-          padding: '8px 10px',
-          display: 'flex',
-          gap: '8px',
-          alignItems: 'flex-start',
-        }}
-      >
+      <div style={{ background: 'rgba(245, 158, 11, 0.11)', border: '1px solid rgba(245, 158, 11, 0.38)', borderRadius: 8, padding: '8px 10px', display: 'flex', gap: '8px' }}>
         <FileWarning size={16} color="#fbbf24" style={{ flexShrink: 0, marginTop: 1 }} />
         <div>
-          <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#fde68a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            &ldquo;Enabled by&rdquo; Tag · No Project-Level Toll Ledger
-          </div>
-          <p style={{ margin: '3px 0 0', fontSize: '11px', color: '#e2e8f0', lineHeight: 1.42 }}>
-            {bucket.noLedgerNote}
+          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fde68a' }}>No Toll Receipt Ledger</div>
+          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#e2e8f0', lineHeight: 1.42 }}>
+            The MTA marks projects "Enabled by Congestion Pricing," but toll money is pooled to pay back borrowing. No public record ties your toll to this project.
           </p>
         </div>
       </div>
 
-      {/* Verified Figures */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '10px', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-          <Building2 size={12} />
-          <span>Verified Figures &amp; CPOC Context</span>
+      <div style={{ background: 'rgba(239, 68, 68, 0.09)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8, padding: '8px 10px', display: 'flex', gap: '8px' }}>
+        <AlertOctagon size={16} color="#f87171" style={{ flexShrink: 0, marginTop: 1 }} />
+        <div>
+          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fca5a5' }}>Red flag</div>
+          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#fecaca', lineHeight: 1.42 }}>{bucket.plainFlag}</p>
         </div>
-        <ul style={{ margin: 0, paddingLeft: 16, fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.45, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {bucket.verifiedFigures.map((f, i) => (
-            <li key={i}>{f}</li>
-          ))}
-          <li style={{ color: '#94a3b8' }}>
-            Systemwide milestone: <strong style={{ color: '#e2e8f0' }}>${DEBT_STACK.cpocSecuredDec2026M.toLocaleString()}M</strong> secured in Dec 2026 CPOC.
-          </li>
-        </ul>
       </div>
 
-      {/* Procurement & Overhead Red Flags */}
-      <div
+      <button
+        onClick={() => setDetailsOpen(!detailsOpen)}
+        aria-expanded={detailsOpen}
         style={{
-          background: 'rgba(239, 68, 68, 0.09)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: 8,
-          padding: '8px 10px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '7px 10px',
+          borderRadius: 7,
+          border: '1px solid rgba(148,163,184,0.22)',
+          background: '#0a101d',
+          color: '#cbd5e1',
+          fontSize: '11.5px',
+          fontWeight: 700,
+          cursor: 'pointer',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '10px', fontWeight: 800, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-          <AlertOctagon size={12} />
-          <span>Procurement &amp; Overhead Red Flags</span>
-        </div>
-        <ul style={{ margin: 0, paddingLeft: 16, fontSize: '11px', color: '#fecaca', lineHeight: 1.42, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {bucket.procurementRedFlags.map((flag, i) => (
-            <li key={i}>{flag}</li>
-          ))}
-        </ul>
-      </div>
+        <span>{detailsOpen ? 'Hide' : 'Show'} Audit &amp; Bond Details</span>
+        {detailsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
 
-      {/* Footer Actions */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+      {detailsOpen && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>
+          <div>
+            <strong style={{ color: '#f8fafc' }}>{bucket.name}</strong> · {bucket.totalProjectBudget}
+            <div style={{ color: '#94a3b8' }}>{bucket.lockboxShare} · Agency: {bucket.agency}</div>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            {bucket.verifiedFigures.map((f, i) => (
+              <li key={i}>{f}</li>
+            ))}
+            {bucket.procurementRedFlags.map((f, i) => (
+              <li key={'r' + i} style={{ color: '#fecaca' }}>{f}</li>
+            ))}
+          </ul>
+          <p style={{ margin: 0, color: '#94a3b8' }}>{bucket.noLedgerNote}</p>
+          <div style={{ borderTop: '1px solid rgba(148,163,184,0.14)', paddingTop: 7, color: '#94a3b8' }}>
+            <div><strong style={{ color: '#cbd5e1' }}>Law:</strong> NY PAL § 553-j locks net toll revenue for capital (80% NYCT / 10% LIRR / 10% Metro-North).</div>
+            <div style={{ marginTop: 3 }}>
+              <strong style={{ color: '#cbd5e1' }}>Short-term bridge loans ($1.75B):</strong>{' '}
+              {DEBT_STACK.bridgeNotes.map((n) => `$${n.amountM}M ${n.name}`).join(' · ')}.
+            </div>
+            <div style={{ marginTop: 3 }}><strong style={{ color: '#cbd5e1' }}>Long-term:</strong> {DEBT_STACK.longTermNote}</div>
+            <div style={{ marginTop: 3 }}>
+              <strong style={{ color: '#cbd5e1' }}>Dec 2026 CPOC:</strong> ${DEBT_STACK.cpocSecuredDec2026M.toLocaleString()}M secured.
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
         <button
           onClick={() => {
             flyToCamera(bucket.camera);
@@ -203,12 +148,21 @@ export const AuditReceiptCard: React.FC = () => {
           }}
         >
           <MapPin size={12} />
-          <span>Fly 3D Map Here</span>
+          <span>Show on 3D Map</span>
         </button>
-        <span className="font-mono-num" style={{ fontSize: '10px', color: '#64748b' }}>
-          Agency: {bucket.agency}
-        </span>
       </div>
     </aside>
   );
+};
+
+const tile: React.CSSProperties = {
+  background: '#080d17',
+  border: '1px solid rgba(148,163,184,0.14)',
+  borderRadius: 8,
+  padding: '7px 9px',
+};
+const tileLabel: React.CSSProperties = {
+  fontSize: '10px',
+  color: '#94a3b8',
+  fontWeight: 600,
 };
