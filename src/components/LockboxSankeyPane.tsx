@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sankey, sankeyLeft, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
 import { ChevronDown, ChevronUp, Compass, Receipt } from 'lucide-react';
 import { useTollStore, LeftTab } from '../store/useTollStore';
+import { TollClock } from './TollClock';
 import { MyTollBill } from './MyTollBill';
 import {
   CAPITAL_BUCKETS,
@@ -54,6 +55,7 @@ export const LockboxSankeyPane: React.FC = () => {
 
   return (
     <>
+      <TollClock />
       <div role="tablist" aria-label="Money plumbing views" style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}>
         {TABS.map((t) => {
           const active = leftTab === t.id;
@@ -133,8 +135,9 @@ const FollowTab: React.FC = () => {
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [svgWidth, setSvgWidth] = useState(480);
-  const svgHeight = 420;
+  const svgHeight = 440;
   const narrow = svgWidth < 420;
+  const labelReserve = narrow ? Math.max(118, svgWidth * 0.36) : Math.max(150, svgWidth * 0.29);
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
   const activeRef = useRef<ActiveParticle[]>([]);
   const [particles, setParticles] = useState<{ x: number; y: number; color: string; r: number }[]>([]);
@@ -193,9 +196,9 @@ const FollowTab: React.FC = () => {
     ];
     const gen = sankey<SNodeExtra, SLinkExtra>()
       .nodeWidth(11)
-      .nodePadding(22)
+      .nodePadding(18)
       .nodeAlign(sankeyLeft)
-      .extent([[6, 12], [Math.max(220, svgWidth - (narrow ? 104 : 124)), svgHeight - 12]]);
+      .extent([[6, 64], [Math.max(200, svgWidth - labelReserve), svgHeight - 26]]);
     return gen({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }) as SankeyGraph<SNodeExtra, SLinkExtra>;
   }, [svgWidth, yearData, viewMode, narrow, entryNet]);
 
@@ -376,41 +379,10 @@ const FollowTab: React.FC = () => {
                     onClick={() => { if (node.bucketId) selectBucket(node.bucketId as never, true); }}
                   >
                     <rect x={x0} y={y0} width={Math.max(9, x1 - x0)} height={h} rx={3} fill={node.color} fillOpacity={active ? 1 : 0.88} stroke={active ? '#fff' : 'rgba(255,255,255,0.18)'} strokeWidth={active ? 1.8 : 0.8} />
-                    {node.stage === 3 ? (
+                    {node.stage === 3 && (
                       <>
                         <text x={x1 + 6} y={y0 + h / 2 - 3} fill="#f1f5f9" fontSize={fs} fontWeight={700}>{node.label}</text>
                         <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#94a3b8" fontSize={fs - 1.5} className="font-mono-num">{node.sublabel}</text>
-                      </>
-                    ) : node.stage === 2 ? (
-                      <>
-                        <text x={(x0 + x1) / 2} y={(y0 + y1) / 2 - 2} textAnchor="middle" fill="#e2e8f0" fontSize={fs - 1} fontWeight={700}
-                          stroke="#0b111e" strokeWidth={3.5} paintOrder="stroke">{node.label}</text>
-                        <text x={(x0 + x1) / 2} y={(y0 + y1) / 2 + 10} textAnchor="middle" fill="#cbd5e1" fontSize={fs - 2} className="font-mono-num"
-                          stroke="#0b111e" strokeWidth={3.5} paintOrder="stroke">{node.sublabel}</text>
-                      </>
-                    ) : node.stage === 1 && h < 70 ? (
-                      <>
-                        <text x={narrow ? x0 - 5 : x1 + 6} y={narrow ? y0 + h / 2 + 3 : y0 + h / 2 - 2} textAnchor={narrow ? 'end' : 'start'} fill="#f8fafc" fontSize={fs - 0.5} fontWeight={700}
-                          stroke="#111927" strokeWidth={3.5} paintOrder="stroke">{node.label}</text>
-                        {!narrow && (
-                          <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#cbd5e1" fontSize={fs - 2} className="font-mono-num"
-                            stroke="#111927" strokeWidth={3.5} paintOrder="stroke">{node.sublabel}</text>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <text
-                          transform={`translate(${(x0 + x1) / 2 + 3.5} ${(y0 + y1) / 2}) rotate(-90)`}
-                          textAnchor="middle"
-                          fill="#f8fafc"
-                          fontSize={fs - 0.5}
-                          fontWeight={700}
-                          stroke="#0b111e"
-                          strokeWidth={3.5}
-                          paintOrder="stroke"
-                        >
-                          {node.stage === 0 ? `${node.label} · ${node.sublabel}` : `${node.label} · ${node.sublabel}`}
-                        </text>
                       </>
                     )}
                     <title>{node.tip}</title>
@@ -418,7 +390,109 @@ const FollowTab: React.FC = () => {
                 );
               })}
             </g>
+            {/* Column headers in the top margin, above the bars (collision-resolved left to right) */}
+            {(() => {
+              const colX = (stage: number) => {
+                const n = graph.nodes.find((nd) => nd.stage === stage);
+                return n ? { x0: n.x0 ?? 0, x1: n.x1 ?? 0 } : { x0: 0, x1: 0 };
+              };
+              const gross = graph.nodes.find((n) => n.id === 'gross');
+              const tank = graph.nodes.find((n) => n.id === 'tank');
+              const split = colX(2);
+              const proj = colX(3);
+              const fs = narrow ? 9 : 10.5;
+              const grossTxt = narrow ? (gross?.label ?? '').replace(' toll', '') : gross?.label ?? '';
+              const items = [
+                { want: gross?.x0 ?? 6, anchor: 'start' as const, text: grossTxt, color: '#f59e0b' },
+                { want: ((tank?.x0 ?? 0) + (tank?.x1 ?? 0)) / 2, anchor: 'middle' as const, text: narrow ? 'Borrowing Engine' : tank?.label ?? '', color: tank?.color ?? '#ef4444' },
+                { want: (split.x0 + split.x1) / 2, anchor: 'middle' as const, text: narrow ? 'Split' : '80 / 10 / 10 Split', color: '#06b6d4' },
+                { want: proj.x1 + 6, anchor: 'start' as const, text: 'Projects', color: '#94a3b8' },
+              ].map((it) => {
+                const w = it.text.length * fs * 0.58 + 14;
+                let left = it.anchor === 'start' ? it.want : it.want - w / 2;
+                return { ...it, w, left };
+              });
+              const gap = 4;
+              // forward pass
+              for (let i = 0; i < items.length; i++) {
+                if (items[i].left < 2) items[i].left = 2;
+                if (i > 0 && items[i].left < items[i - 1].left + items[i - 1].w + gap) items[i].left = items[i - 1].left + items[i - 1].w + gap;
+              }
+              // backward pass if overflow
+              const last = items[items.length - 1];
+              if (last.left + last.w > svgWidth - 2) {
+                last.left = svgWidth - 2 - last.w;
+                for (let i = items.length - 2; i >= 0; i--) {
+                  if (items[i].left + items[i].w + gap > items[i + 1].left) items[i].left = items[i + 1].left - gap - items[i].w;
+                }
+              }
+              return items.map((it, i) => (
+                <g key={i} pointerEvents="none">
+                  <rect x={it.left} y={8} width={it.w} height={22} rx={6} fill="#0b1220" stroke={`${it.color}99`} strokeWidth={1} />
+                  <text x={it.left + it.w / 2} y={23} textAnchor="middle" fontSize={fs} fontWeight={700} fill="#f8fafc">{it.text}</text>
+                </g>
+              ));
+            })()}
+            {/* Agency split labels: opaque pills right of each split bar so text never sits on a flow band */}
+            {!narrow && graph.nodes
+              .filter((n) => n.stage === 2)
+              .map((n) => {
+                const x1 = n.x1 ?? 0;
+                const cy = ((n.y0 ?? 0) + (n.y1 ?? 0)) / 2;
+                const fs = narrow ? 8.5 : 10.5;
+                const name = narrow && n.id === 'nyct' ? 'Subways' : narrow && n.id === 'mnr' ? 'Metro-N.' : n.label;
+                const pct = n.sublabel ?? '';
+                const pw = Math.max(name.length, pct.length) * fs * 0.62 + 10;
+                const ph = narrow ? 24 : 28;
+                const px = x1 + 4;
+                const py = cy - ph / 2;
+                return (
+                  <g key={n.id} pointerEvents="none">
+                    <rect x={px} y={py} width={pw} height={ph} rx={5} fill="#0b1220" stroke="rgba(148,163,184,0.35)" strokeWidth={0.8} />
+                    <text x={px + 5} y={py + (narrow ? 10 : 12)} fill="#f1f5f9" fontSize={fs} fontWeight={700}>{name}</text>
+                    <text x={px + 5} y={py + (narrow ? 20 : 23)} fill="#cbd5e1" fontSize={fs - 1.5} className="font-mono-num">{pct}</text>
+                    <title>{n.tip}</title>
+                  </g>
+                );
+              })}
+            {/* Vendor labels in the bottom margin, both kept inside the SVG */}
+            {(() => {
+              const vs = graph.nodes
+                .filter((n) => n.stage === 1 && n.id !== 'tank')
+                .sort((a, b) => (a.y0 ?? 0) - (b.y0 ?? 0));
+              const fs = narrow ? 8.5 : 10;
+              const ly = svgHeight - 8;
+              const texts = vs.map((n) => (narrow ? n.label : `${n.label} · ${n.sublabel}`));
+              const widths = texts.map((t) => t.length * fs * 0.56);
+              // place left label from x=2, right label after it
+              let leftX = 2;
+              let rightX = leftX + widths[0] + 12;
+              if (rightX + (widths[1] ?? 0) > svgWidth - 2) rightX = svgWidth - 2 - (widths[1] ?? 0);
+              return vs.map((n, i) => {
+                const cx = ((n.x0 ?? 0) + (n.x1 ?? 0)) / 2;
+                const yb = n.y1 ?? 0;
+                const tx = i === 0 ? leftX : rightX;
+                const anchorX = i === 0 ? tx + widths[i] : tx;
+                return (
+                  <g key={n.id} pointerEvents="none">
+                    <text x={tx} y={ly} textAnchor="start" fill="#fdba74" fontSize={fs} fontWeight={700}>{texts[i]}</text>
+                    <path d={`M${cx} ${yb + 2} L${cx} ${ly - 4} L${i === 0 ? Math.min(cx, anchorX) : Math.max(cx, anchorX)} ${ly - 4}`} stroke={n.color} strokeWidth={1} fill="none" opacity={0.85} />
+                    <title>{n.tip}</title>
+                  </g>
+                );
+              });
+            })()}
           </svg>
+          {narrow && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', margin: '2px 2px 0', fontSize: 10.5, color: '#e2e8f0', fontWeight: 600 }}>
+              {graph.nodes.filter((n) => n.stage === 2).map((n) => (
+                <span key={n.id} title={n.tip} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, background: n.color, display: 'inline-block' }} />
+                  {n.label} <span className="font-mono-num" style={{ color: '#94a3b8', fontWeight: 500 }}>{n.sublabel}</span>
+                </span>
+              ))}
+            </div>
+          )}
           {tip && (
             <div style={{ position: 'absolute', left: Math.min(tip.x + 12, Math.max(0, svgWidth - 230)), top: tip.y + 14, pointerEvents: 'none', background: 'rgba(7,11,18,0.95)', border: '1px solid rgba(148,163,184,0.3)', borderRadius: 7, padding: '6px 8px', fontSize: '10.5px', color: '#e2e8f0', maxWidth: 220, zIndex: 5 }}>
               {tip.text}
@@ -670,4 +744,6 @@ const card: React.CSSProperties = {
   padding: '13px 14px',
 };
 const h3: React.CSSProperties = { margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#e2e8f0' };
+
+
 

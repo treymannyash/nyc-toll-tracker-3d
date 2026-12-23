@@ -49,10 +49,10 @@ export const HeaderBar: React.FC = () => {
             whiteSpace: 'nowrap',
           }}
         >
-          NYC Toll Tracker 3D
+          MTA RECEIPTS
         </h1>
         <span className="header-subtitle" style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
-          Follow your <strong style={{ color: '#fbbf24' }}>${yearData.tollRate}</strong> toll across 5 boroughs
+          Where your <strong style={{ color: '#fbbf24' }}>${yearData.tollRate}</strong> NYC toll actually goes
         </span>
       </div>
 
