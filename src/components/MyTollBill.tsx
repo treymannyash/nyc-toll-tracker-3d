@@ -16,7 +16,7 @@ const PAY_METHODS: { id: PayMethod; label: string }[] = [
   { id: 'tbm', label: 'Peak Tolls by Mail' },
 ];
 
-const SITE = 'https://www.howtheconomyworks.com';
+const SITE = 'https://mtareceipts.com';
 const VENDOR_RATIO = 0.15; // 2026 YTD operating cost ratio
 const YEARS = [
   { year: 2026, base: 9 },
@@ -225,7 +225,7 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
   g.fillStyle = '#64748b';
   g.font = mono(24, 600);
   g.textAlign = 'center';
-  g.fillText('howtheconomyworks.com', W / 2, 1490);
+  g.fillText('mtareceipts.com', W / 2, 1490);
   return c;
 }
 
@@ -384,7 +384,7 @@ export const MyTollBill: React.FC = () => {
             NO PROJECT-LEVEL TOLL LEDGER
           </span>
         </div>
-        <div style={{ textAlign: 'center', color: '#64748b', fontSize: 10.5 }}>howtheconomyworks.com</div>
+        <div style={{ textAlign: 'center', color: '#64748b', fontSize: 10.5 }}>mtareceipts.com</div>
       </section>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
