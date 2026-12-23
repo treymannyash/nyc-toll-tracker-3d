@@ -83,6 +83,7 @@ export interface GantryPoint {
   type: 'Bridge' | 'Tunnel' | 'Avenue';
   coordinates: [number, number];
   dailyShare: string;
+  entry: EntryPointId;
 }
 
 export interface RiskItem {
@@ -413,14 +414,15 @@ export const SIXTIETH_ST_LINE: [number, number][] = [
 ];
 
 export const ENTRY_GANTRIES: GantryPoint[] = [
-  { id: 'queensboro', name: 'Queensboro Bridge', type: 'Bridge', coordinates: [-73.9585, 40.7570], dailyShare: 'East River · Queens → Midtown' },
-  { id: 'midtown-tunnel', name: 'Queens-Midtown Tunnel', type: 'Tunnel', coordinates: [-73.9655, 40.7445], dailyShare: 'East River · $3 crossing credit' },
-  { id: 'lincoln-tunnel', name: 'Lincoln Tunnel', type: 'Tunnel', coordinates: [-74.0020, 40.7605], dailyShare: 'Hudson River · NJ → Midtown' },
-  { id: 'holland-tunnel', name: 'Holland Tunnel', type: 'Tunnel', coordinates: [-74.0110, 40.7275], dailyShare: 'Hudson River · NJ → Lower Manhattan' },
-  { id: 'brooklyn-bridge', name: 'Brooklyn Bridge', type: 'Bridge', coordinates: [-73.9968, 40.7061], dailyShare: 'East River · Brooklyn → Civic Center' },
-  { id: 'manhattan-bridge', name: 'Manhattan Bridge', type: 'Bridge', coordinates: [-73.9908, 40.7075], dailyShare: 'East River · Brooklyn → Chinatown' },
-  { id: 'williamsburg-bridge', name: 'Williamsburg Bridge', type: 'Bridge', coordinates: [-73.9722, 40.7135], dailyShare: 'East River · Brooklyn → LES' },
-  { id: '60th-avenues', name: '60th St Avenues Gantries', type: 'Avenue', coordinates: [-73.9735, 40.7646], dailyShare: 'Lexington · Park · 5th · Broadway · WSH' },
+  { id: 'queensboro', name: 'Queensboro Bridge', type: 'Bridge', coordinates: [-73.9585, 40.7570], dailyShare: 'East River · Queens → Midtown', entry: 'cordon' },
+  { id: 'midtown-tunnel', name: 'Queens-Midtown Tunnel', type: 'Tunnel', coordinates: [-73.9655, 40.7445], dailyShare: 'East River · MTA Bridges & Tunnels', entry: 'mta-tunnel' },
+  { id: 'lincoln-tunnel', name: 'Lincoln Tunnel', type: 'Tunnel', coordinates: [-74.0020, 40.7605], dailyShare: 'Hudson River · NJ → Midtown', entry: 'pa-tunnel' },
+  { id: 'holland-tunnel', name: 'Holland Tunnel', type: 'Tunnel', coordinates: [-74.0110, 40.7275], dailyShare: 'Hudson River · NJ → Lower Manhattan', entry: 'pa-tunnel' },
+  { id: 'brooklyn-bridge', name: 'Brooklyn Bridge', type: 'Bridge', coordinates: [-73.9968, 40.7061], dailyShare: 'East River · Brooklyn → Civic Center', entry: 'cordon' },
+  { id: 'manhattan-bridge', name: 'Manhattan Bridge', type: 'Bridge', coordinates: [-73.9908, 40.7075], dailyShare: 'East River · Brooklyn → Chinatown', entry: 'cordon' },
+  { id: 'williamsburg-bridge', name: 'Williamsburg Bridge', type: 'Bridge', coordinates: [-73.9722, 40.7135], dailyShare: 'East River · Brooklyn → LES', entry: 'cordon' },
+  { id: 'hugh-carey', name: 'Hugh L. Carey Tunnel', type: 'Tunnel', coordinates: [-74.0135, 40.7015], dailyShare: 'Brooklyn → Battery · MTA Bridges & Tunnels', entry: 'mta-tunnel' },
+  { id: '60th-avenues', name: '60th St Avenues Gantries', type: 'Avenue', coordinates: [-73.9735, 40.7646], dailyShare: 'Lexington · Park · 5th · Broadway · WSH', entry: 'cordon' },
 ];
 
 export const CBD_HUB_COORDS: [number, number] = [-73.9815, 40.7485]; // Midtown Lockbox Hub
@@ -760,3 +762,60 @@ export const PLAIN_MILESTONES: Record<number, string> = {
   2031: 'Toll rises to $15 — already assumed in the bond math',
   2032: '2nd Ave Subway Phase 2 target opening (Fall) · last new trains delivered',
 };
+
+// ---- Entry points & tunnel crossing credits ----
+export type EntryPointId = 'cordon' | 'mta-tunnel' | 'pa-tunnel';
+
+export interface EntryPointDef {
+  id: EntryPointId;
+  name: string;
+  pillLabel: string;
+  credit: number; // peak E-ZPass crossing credit
+}
+
+export const ENTRY_POINTS: EntryPointDef[] = [
+  { id: 'cordon', name: '60th St & Free Bridges', pillLabel: '60th St / Bridges', credit: 0 },
+  { id: 'mta-tunnel', name: 'Queens-Midtown / Hugh L. Carey Tunnel', pillLabel: 'MTA Tunnels', credit: 1.5 },
+  { id: 'pa-tunnel', name: 'Lincoln / Holland Tunnel', pillLabel: 'NJ Tunnels', credit: 3.0 },
+];
+
+export const ENTRY_FOOTNOTE =
+  'Peak E-ZPass car, once/day. Overnight (9pm–5am wkdays / 9pm–9am wkends): $2.25 (no credit). Tolls by Mail: $13.50 (no credit). FDR Dr / West Side Hwy (9A) bypass: $0. Trucks pay $14.40–$21.60 every entry.';
+
+export function getEntryPoint(id: EntryPointId): EntryPointDef {
+  return ENTRY_POINTS.find((e) => e.id === id) ?? ENTRY_POINTS[0];
+}
+
+export function netCongestionToll(id: EntryPointId, baseRate: number): number {
+  return +(baseRate - getEntryPoint(id).credit).toFixed(2);
+}
+
+export function fmtMoney(n: number): string {
+  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
+}
+
+// Separate tunnel toll (not congestion pricing), peak E-ZPass
+export function separateTunnelToll(id: EntryPointId, year: number): { amount: number; label: string } | null {
+  if (id === 'mta-tunnel') {
+    return { amount: 7.46, label: year >= 2026 ? '$7.46 MTA tunnel toll (NY E-ZPass, since Jan 4, 2026)' : '$7.46 MTA tunnel toll (NY E-ZPass rate from Jan 4, 2026)' };
+  }
+  if (id === 'pa-tunnel') {
+    return year >= 2027
+      ? { amount: 17.67, label: '$17.67 Port Authority tunnel toll (peak E-ZPass, from Jan 3, 2027)' }
+      : { amount: 16.79, label: '$16.79 Port Authority tunnel toll (peak E-ZPass, 2026)' };
+  }
+  return null;
+}
+
+export function entryNote(id: EntryPointId, year: number): string | null {
+  if (id === 'mta-tunnel') {
+    const net = netCongestionToll(id, year >= 2031 ? 15 : year >= 2028 ? 12 : 9);
+    return `Your $7.46 tunnel toll goes to MTA Bridges & Tunnels operations/surplus—only the ${fmtMoney(net)} net congestion charge enters this $15B lockbox.`;
+  }
+  if (id === 'pa-tunnel') {
+    const net = netCongestionToll(id, year >= 2031 ? 15 : year >= 2028 ? 12 : 9);
+    const pa = year >= 2027 ? '$16.79 ($17.67 in 2027)' : '$16.79';
+    return `Your ${pa} tunnel toll goes to the Port Authority (PATH, bus terminal, bridges)—$0 goes to the MTA. Only the ${fmtMoney(net)} net congestion charge enters this lockbox.`;
+  }
+  return null;
+}

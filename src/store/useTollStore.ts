@@ -3,11 +3,12 @@ import {
   BucketId,
   OVERVIEW_CAMERA,
   getBucketById,
+  EntryPointId,
 } from '../data/nycTollData';
 
 export type ViewMode = 'debt' | 'cash';
 export type MobileTab = 'map' | 'plumbing';
-export type LeftTab = 'follow' | 'cashdebt' | 'global';
+export type LeftTab = 'follow' | 'cashdebt' | 'global' | 'bill';
 
 export interface CameraTarget {
   longitude: number;
@@ -32,6 +33,8 @@ interface TollState {
   mobileTab: MobileTab;
   leftTab: LeftTab;
   cameraCommand: CameraTarget | null;
+  selectedEntryPoint: EntryPointId;
+  entryPulse: { entry: EntryPointId; ts: number } | null;
 
   selectBucket: (id: BucketId | null, flyTo?: boolean) => void;
   setHoveredBucket: (id: BucketId | null) => void;
@@ -46,6 +49,7 @@ interface TollState {
   setLeftTab: (tab: LeftTab) => void;
   flyToCamera: (cam: Omit<CameraTarget, 'ts'>) => void;
   resetCamera: () => void;
+  setEntryPoint: (id: EntryPointId, pulse?: boolean) => void;
 }
 
 export const useTollStore = create<TollState>((set) => ({
@@ -62,6 +66,15 @@ export const useTollStore = create<TollState>((set) => ({
   mobileTab: 'plumbing',
   leftTab: 'follow',
   cameraCommand: null,
+  selectedEntryPoint: 'cordon',
+  entryPulse: null,
+
+  setEntryPoint: (id, pulse = true) =>
+    set((state) => ({
+      selectedEntryPoint: id,
+      entryPulse: pulse ? { entry: id, ts: Date.now() } : state.entryPulse,
+    })),
+
 
   selectBucket: (id, flyTo = true) =>
     set((state) => {

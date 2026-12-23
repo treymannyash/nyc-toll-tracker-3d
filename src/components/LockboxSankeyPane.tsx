@@ -2,12 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sankey, sankeyLeft, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey';
 import { ChevronDown, ChevronUp, Compass, Receipt } from 'lucide-react';
 import { useTollStore, LeftTab } from '../store/useTollStore';
+import { MyTollBill } from './MyTollBill';
 import {
   CAPITAL_BUCKETS,
   INTERNATIONAL_PEERS,
   NYU_TCP_MULTIPLIERS,
   VENDORS,
   getYearData,
+  ENTRY_POINTS,
+  ENTRY_FOOTNOTE,
+  getEntryPoint,
+  netCongestionToll,
+  separateTunnelToll,
+  entryNote,
+  fmtMoney,
 } from '../data/nycTollData';
 
 interface SNodeExtra {
@@ -36,6 +44,7 @@ const TABS: { id: LeftTab; label: string }[] = [
   { id: 'follow', label: 'Follow Your $9' },
   { id: 'cashdebt', label: 'Cash vs. Debt' },
   { id: 'global', label: 'Global Cost Check' },
+  { id: 'bill', label: 'My Bill' },
 ];
 
 export const LockboxSankeyPane: React.FC = () => {
@@ -78,6 +87,7 @@ export const LockboxSankeyPane: React.FC = () => {
         {leftTab === 'follow' && <FollowTab />}
         {leftTab === 'cashdebt' && <CashDebtTab />}
         {leftTab === 'global' && <GlobalTab />}
+        {leftTab === 'bill' && <MyTollBill />}
       </div>
     </>
   );
@@ -114,8 +124,12 @@ const FollowTab: React.FC = () => {
     setHoveredBucket,
     lastPulseAt,
     viewMode,
+    selectedEntryPoint,
+    setEntryPoint,
   } = useTollStore();
   const yearData = getYearData(selectedYear);
+  const entryNet = netCongestionToll(selectedEntryPoint, yearData.tollRate);
+  const entryDef = getEntryPoint(selectedEntryPoint);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [svgWidth, setSvgWidth] = useState(480);
@@ -142,7 +156,7 @@ const FollowTab: React.FC = () => {
     const unit = net / 15;
 
     const nodes: SNodeExtra[] = [
-      { id: 'gross', label: `Your $${yearData.tollRate} toll`, sublabel: `$${yearData.grossM.toFixed(0)}M collected`, tip: `${yearData.dataNote}: $${yearData.grossM.toFixed(2)}M gross`, color: '#f59e0b', stage: 0 },
+      { id: 'gross', label: `Your ${fmtMoney(entryNet)} toll`, sublabel: `$${yearData.grossM.toFixed(0)}M collected`, tip: `${yearData.dataNote}: $${yearData.grossM.toFixed(2)}M gross`, color: '#f59e0b', stage: 0 },
       { id: 'cameras', label: narrow ? 'Cameras' : 'Toll Cameras', sublabel: 'Roadside readers', tip: `${VENDORS[0].name} — ${VENDORS[0].contractValue} roadside. ${VENDORS[0].detail}`, color: '#f97316', stage: 1 },
       { id: 'billing', label: narrow ? 'Billing' : 'Toll Billing', sublabel: 'E-ZPass & by mail', tip: `${VENDORS[1].name} — ${VENDORS[1].contractValue} E-ZPass/Tolls by Mail CSC. ${VENDORS[1].detail}`, color: '#fb923c', stage: 1 },
       { id: 'tank', label: 'Borrowing Engine', sublabel: viewMode === 'cash' ? 'Backs bridge loans' : 'Backs $15B borrowed', tip: viewMode === 'cash' ? 'Year 1 net cash backed $1.75B in short-term bridge loans.' : 'Net toll revenue backs $15B in MTA borrowing.', color: viewMode === 'cash' ? '#10b981' : '#ef4444', stage: 1 },
@@ -183,7 +197,7 @@ const FollowTab: React.FC = () => {
       .nodeAlign(sankeyLeft)
       .extent([[6, 12], [Math.max(220, svgWidth - (narrow ? 104 : 124)), svgHeight - 12]]);
     return gen({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) }) as SankeyGraph<SNodeExtra, SLinkExtra>;
-  }, [svgWidth, yearData, viewMode, narrow]);
+  }, [svgWidth, yearData, viewMode, narrow, entryNet]);
 
   useEffect(() => {
     if (!lastPulseAt) return;
@@ -224,16 +238,84 @@ const FollowTab: React.FC = () => {
   }, [graph.links]);
 
   const linkGen = useMemo(() => sankeyLinkHorizontal(), []);
-  const vendorShare = (yearData.tollRate * yearData.opexPct) / 100;
-  const netShare = yearData.tollRate - vendorShare;
+  const vendorShare = (entryNet * yearData.opexPct) / 100;
+  const netShare = entryNet - vendorShare;
+  const sepToll = separateTunnelToll(selectedEntryPoint, selectedYear);
+  const note = entryNote(selectedEntryPoint, selectedYear);
 
   return (
     <>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div
+          role="radiogroup"
+          aria-label="Where you enter the toll zone"
+          style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
+        >
+          {ENTRY_POINTS.map((e) => {
+            const active = selectedEntryPoint === e.id;
+            const net = netCongestionToll(e.id, yearData.tollRate);
+            return (
+              <button
+                key={e.id}
+                role="radio"
+                aria-checked={active}
+                onClick={() => setEntryPoint(e.id, true)}
+                title={e.name}
+                style={{
+                  flex: 1,
+                  padding: '6px 4px',
+                  borderRadius: 7,
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  background: active ? 'rgba(251, 191, 36, 0.16)' : 'transparent',
+                  color: active ? '#fde68a' : '#94a3b8',
+                  boxShadow: active ? 'inset 0 0 0 1px rgba(251,191,36,0.45)' : 'none',
+                }}
+              >
+                {e.pillLabel} · <span className="font-mono-num">{fmtMoney(net)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p style={{ margin: '0 2px', fontSize: '10px', color: '#64748b', lineHeight: 1.4 }} title={ENTRY_FOOTNOTE}>
+          {ENTRY_FOOTNOTE}
+        </p>
+      </div>
+
       <Takeaway accent="#f59e0b">
-        Out of every <strong style={{ color: '#fbbf24' }}>${yearData.tollRate}</strong> toll in {selectedYear}, about{' '}
+        {selectedEntryPoint === 'cordon' ? (
+          <>
+            Out of every <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> toll in {selectedYear}, about{' '}
+          </>
+        ) : (
+          <>
+            Entering via {selectedEntryPoint === 'mta-tunnel' ? 'an MTA tunnel' : 'the Lincoln or Holland Tunnel'} in {selectedYear}, your{' '}
+            <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> congestion toll drops to{' '}
+            <strong style={{ color: '#fbbf24' }}>{fmtMoney(entryNet)}</strong> after a {fmtMoney(entryDef.credit)} crossing credit. Of that {fmtMoney(entryNet)}, about{' '}
+          </>
+        )}
         <strong style={{ color: '#fb923c' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
         <strong style={{ color: '#34d399' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
         {!yearData.isActual && <span style={{ color: '#94a3b8' }}> (projected)</span>}
+        {note && (
+          <span style={{ display: 'block', marginTop: 6, fontSize: '12px', color: '#cbd5e1' }}>
+            {note}
+            {sepToll && selectedEntryPoint === 'mta-tunnel' && (
+              <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound.</>
+            )}
+            {sepToll && selectedEntryPoint === 'pa-tunnel' && (
+              <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound{selectedYear >= 2027 ? ' in 2027' : selectedYear === 2026 ? ' in 2026' : ''}.</>
+            )}
+          </span>
+        )}
+        {selectedEntryPoint !== 'cordon' && selectedYear >= 2028 && (
+          <span style={{ display: 'block', marginTop: 4, fontSize: '11px', color: '#94a3b8' }}>
+            The verified {fmtMoney(entryDef.credit)} credit is shown against the scheduled {fmtMoney(yearData.tollRate)} base toll.
+          </span>
+        )}
       </Takeaway>
 
       <section style={card}>

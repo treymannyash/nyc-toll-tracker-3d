@@ -1,7 +1,7 @@
 import React from 'react';
 import { Zap, Layers, Map as MapIcon, ShieldAlert } from 'lucide-react';
 import { useTollStore } from '../store/useTollStore';
-import { getYearData } from '../data/nycTollData';
+import { getYearData, netCongestionToll, fmtMoney } from '../data/nycTollData';
 
 export const HeaderBar: React.FC = () => {
   const {
@@ -11,9 +11,17 @@ export const HeaderBar: React.FC = () => {
     setMobileTab,
     riskStripOpen,
     setRiskStripOpen,
+    selectedEntryPoint,
   } = useTollStore();
 
   const yearData = getYearData(selectedYear);
+  const netToll = netCongestionToll(selectedEntryPoint, yearData.tollRate);
+  const ctaLabel =
+    selectedEntryPoint === 'cordon'
+      ? `Cross 60th St (${fmtMoney(yearData.tollRate)})`
+      : selectedEntryPoint === 'mta-tunnel'
+      ? `Enter MTA Tunnel (${fmtMoney(netToll)})`
+      : `Enter NJ Tunnel (${fmtMoney(netToll)})`;
 
   return (
     <header
@@ -68,7 +76,7 @@ export const HeaderBar: React.FC = () => {
           title="Send a toll payment through the map and the money diagram"
         >
           <Zap size={14} fill="#070b12" />
-          <span>Cross 60th St (${yearData.tollRate})</span>
+          <span>{ctaLabel}</span>
         </button>
 
         <button

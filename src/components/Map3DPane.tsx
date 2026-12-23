@@ -15,6 +15,11 @@ import {
   SIXTIETH_ST_LINE,
   createCirclePolygon,
   getYearData,
+  getEntryPoint,
+  netCongestionToll,
+  separateTunnelToll,
+  fmtMoney,
+  EntryPointId,
 } from '../data/nycTollData';
 
 const DARK_STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
@@ -76,6 +81,9 @@ export const Map3DPane: React.FC = () => {
     cameraCommand,
     resetCamera,
     mobileTab,
+    selectedEntryPoint,
+    setEntryPoint,
+    entryPulse,
   } = useTollStore();
 
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
@@ -253,7 +261,7 @@ export const Map3DPane: React.FC = () => {
     if (!lastPulseAt) return;
     const spawned: MapPulse[] = [];
     // Phase 1: Every gantry fires amber toll particles into Midtown CBD Lockbox Hub
-    for (const g of ENTRY_GANTRIES) {
+    for (const g of ENTRY_GANTRIES.filter((g) => g.entry === selectedEntryPoint)) {
       spawned.push({
         start: g.coordinates,
         end: CBD_HUB_COORDS,
@@ -277,7 +285,26 @@ export const Map3DPane: React.FC = () => {
       }
     }
     pulsesRef.current = [...pulsesRef.current.slice(-40), ...spawned];
-  }, [lastPulseAt]);
+  }, [lastPulseAt, selectedEntryPoint]);
+
+  // Fire pulses from the matching gantries when an entry point is picked (picker or gantry click)
+  useEffect(() => {
+    if (!entryPulse) return;
+    const spawned: MapPulse[] = [];
+    for (const g of ENTRY_GANTRIES.filter((g) => g.entry === entryPulse.entry)) {
+      for (let k = 0; k < 3; k++) {
+        spawned.push({
+          start: g.coordinates,
+          end: CBD_HUB_COORDS,
+          progress: -k * 0.18,
+          speed: 0.02 + Math.random() * 0.006,
+          color: [251, 191, 36],
+          radius: 280,
+        });
+      }
+    }
+    pulsesRef.current = [...pulsesRef.current.slice(-30), ...spawned];
+  }, [entryPulse]);
 
   // Smooth requestAnimationFrame loop for 3D map toll particles
   useEffect(() => {
@@ -475,31 +502,52 @@ export const Map3DPane: React.FC = () => {
       }),
 
       // 6. Entry Gantry Markers (Bridges, Tunnels, 60th St Avenues)
-      new ScatterplotLayer({
+      new ScatterplotLayer<(typeof ENTRY_GANTRIES)[number]>({
         id: 'entry-gantries',
         data: ENTRY_GANTRIES,
         getPosition: (d) => d.coordinates,
-        getFillColor: [251, 191, 36, 235],
-        getLineColor: [7, 11, 18, 255],
-        getRadius: 185,
+        getFillColor: (d): [number, number, number, number] =>
+          d.entry === selectedEntryPoint ? [251, 191, 36, 255] : [251, 191, 36, 110],
+        getLineColor: (d): [number, number, number, number] =>
+          d.entry === selectedEntryPoint ? [255, 255, 255, 255] : [7, 11, 18, 255],
+        getRadius: (d) => (d.entry === selectedEntryPoint ? 230 : 160),
         radiusMinPixels: 5,
-        radiusMaxPixels: 11,
+        radiusMaxPixels: 12,
         stroked: true,
         lineWidthMinPixels: 1.5,
         pickable: true,
         onHover: (info) => {
           if (info.object) {
+            const g = info.object;
+            const ep = getEntryPoint(g.entry);
+            const net = netCongestionToll(g.entry, yearData.tollRate);
+            const sep = separateTunnelToll(g.entry, selectedYear);
+            const parts = [
+              `Congestion toll: ${fmtMoney(net)}`,
+              ep.credit > 0
+                ? `Crossing credit: −${fmtMoney(ep.credit)} (from ${fmtMoney(yearData.tollRate)})`
+                : 'Crossing credit: $0.00',
+            ];
+            if (sep) parts.push(`Separate tunnel toll: ${fmtMoney(sep.amount)}`);
             setHoverInfo({
               x: info.x,
               y: info.y,
-              title: info.object.name,
-              subtitle: info.object.dailyShare,
-              badge: `${yearData.tollRate} TOLL POINT`,
-              hint: 'Toll Cameras & Billing: TransCore LP (roadside)',
+              title: g.name,
+              subtitle: `${parts.join(' · ')}. ${g.dailyShare}`,
+              badge: `${ep.name.toUpperCase()} · PEAK E-ZPASS`,
+              hint: 'Click to pick this entry point',
             });
           } else {
             setHoverInfo(null);
           }
+        },
+        onClick: (info) => {
+          if (info.object) setEntryPoint(info.object.entry as EntryPointId, true);
+        },
+        updateTriggers: {
+          getFillColor: [selectedEntryPoint],
+          getLineColor: [selectedEntryPoint],
+          getRadius: [selectedEntryPoint],
         },
       }),
 
@@ -528,6 +576,9 @@ export const Map3DPane: React.FC = () => {
     viewMode,
     pulsePositions,
     yearData.tollRate,
+    selectedEntryPoint,
+    selectedYear,
+    setEntryPoint,
     selectBucket,
     setHoveredBucket,
   ]);
@@ -577,7 +628,7 @@ export const Map3DPane: React.FC = () => {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fbbf24' }} />
-          <span>Toll cameras (${yearData.tollRate})</span>
+          <span>Toll cameras ({fmtMoney(netCongestionToll(selectedEntryPoint, yearData.tollRate))} here)</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 8, height: 8, borderRadius: 2, background: '#38bdf8' }} />
