@@ -8,7 +8,7 @@ import {
 
 export type ViewMode = 'debt' | 'cash';
 export type MobileTab = 'map' | 'plumbing';
-export type LeftTab = 'follow' | 'cashdebt' | 'global' | 'bill';
+export type LeftTab = 'follow' | 'cashdebt' | 'track' | 'global' | 'bill';
 
 export interface CameraTarget {
   longitude: number;
@@ -56,7 +56,7 @@ export const useTollStore = create<TollState>((set) => ({
   selectedBucketId: null,
   hoveredBucketId: null,
   viewMode: 'debt',
-  peerIndex: 1, // Default to Grand Paris Express (28.3 mi vs NYC 3.5 mi) for immediate impact
+  peerIndex: 3, // Default to Grand Paris Express (28.3 mi vs NYC 3.5 mi) for immediate impact
   showReachRing: false,
   selectedYear: 2026, // Start on current 2026 YTD actuals
   pulseCount: 0,

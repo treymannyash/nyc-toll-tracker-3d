@@ -6,6 +6,7 @@ import { TollClock } from './TollClock';
 import { SlidingGroup } from './SlidingGroup';
 import { Crossfade } from './Crossfade';
 import { MyTollBill } from './MyTollBill';
+import { TrackRecordPanel } from './TrackRecordPanel';
 import {
   CAPITAL_BUCKETS,
   INTERNATIONAL_PEERS,
@@ -43,10 +44,11 @@ interface ActiveParticle {
   radius: number;
 }
 
-const TABS: { id: LeftTab; label: string }[] = [
-  { id: 'follow', label: 'Follow Your $9' },
+const TABS: { id: LeftTab; label: string; compact?: string }[] = [
+  { id: 'follow', label: 'Follow Your $9', compact: 'Follow $9' },
   { id: 'cashdebt', label: 'Cash vs. Debt' },
-  { id: 'global', label: 'Global Cost Check' },
+  { id: 'track', label: 'Track Record' },
+  { id: 'global', label: 'Global Cost Check', compact: 'Global' },
   { id: 'bill', label: 'My Bill' },
 ];
 
@@ -62,11 +64,13 @@ export const LockboxSankeyPane: React.FC = () => {
         aria-label="Money plumbing views"
         activeKey={leftTab}
         indicatorStyle={{ background: 'rgba(245, 158, 11, 0.18)', boxShadow: 'inset 0 0 0 1px rgba(245,158,11,0.4)' }}
+        className="left-tabbar"
         style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
       >
         {TABS.map((t) => {
           const active = leftTab === t.id;
           const label = t.id === 'follow' ? `Follow Your ${yearData.tollRate}` : t.label;
+          const compact = t.compact ? (t.id === 'follow' ? `Follow ${yearData.tollRate}` : t.compact) : label;
           return (
             <button
               key={t.id}
@@ -76,18 +80,19 @@ export const LockboxSankeyPane: React.FC = () => {
               className="pressable slide-btn"
               onClick={() => setLeftTab(t.id)}
               style={{
-                flex: 1,
+                flex: '1 1 auto',
                 padding: '7px 6px',
                 borderRadius: 6,
                 border: 'none',
                 cursor: 'pointer',
-                fontSize: '11.5px',
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
+                minWidth: 0,
                 color: active ? '#fde68a' : '#94a3b8',
               }}
             >
-              {label}
+              <span className="tab-label-full">{label}</span>
+              <span className="tab-label-compact">{compact}</span>
             </button>
           );
         })}
@@ -95,6 +100,7 @@ export const LockboxSankeyPane: React.FC = () => {
       <Crossfade swapKey={leftTab} style={{ gap: 12 }}>
         {leftTab === 'follow' && <FollowTab />}
         {leftTab === 'cashdebt' && <CashDebtTab />}
+        {leftTab === 'track' && <TrackRecordPanel />}
         {leftTab === 'global' && <GlobalTab />}
         {leftTab === 'bill' && <MyTollBill />}
       </Crossfade>
@@ -660,7 +666,8 @@ const GlobalTab: React.FC = () => {
   const [whyOpen, setWhyOpen] = useState(false);
   const peer = INTERNATIONAL_PEERS[peerIndex] ?? INTERNATIONAL_PEERS[1];
   const nyc = INTERNATIONAL_PEERS[0];
-  const ratio = (peer.milesFor15B / nyc.milesFor15B).toFixed(1);
+  const ratio = (peer.milesFor15B / nyc.milesFor15B);
+  const ratioText = ratio >= 10 ? Math.round(ratio).toString() : ratio.toFixed(1);
   const maxMi = 68;
 
   return (
@@ -670,7 +677,7 @@ const GlobalTab: React.FC = () => {
         {peer.id === 'nyc-sas2' ? (
           <>Pick another city below to compare.</>
         ) : (
-          <>At {peer.name} prices, the same money builds about <strong style={{ color: peer.color }}>{peer.milesFor15B.toFixed(1)} miles</strong> — {ratio}× more.</>
+          <>At {peer.name} prices, the same money builds about <strong style={{ color: peer.color }}>{peer.milesFor15B.toFixed(1)} miles</strong> — {ratioText}× more.</>
         )}
       </Takeaway>
 
@@ -688,7 +695,7 @@ const GlobalTab: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
           {INTERNATIONAL_PEERS.map((p, i) => {
             const sel = i === peerIndex;
-            const short = p.id === 'nyc-sas2' ? 'NYC' : p.id === 'paris' ? 'Paris' : p.id === 'global' ? 'Global avg' : p.id === 'milan' ? 'Milan' : p.country;
+            const short = p.shortLabel ?? p.country;
             return (
               <button key={p.id} onClick={() => setPeerIndex(i)} style={{ padding: '4px 8px', borderRadius: 6, border: sel ? `1px solid ${p.color}` : '1px solid rgba(148,163,184,0.16)', background: sel ? `${p.color}22` : '#080d17', color: sel ? '#f8fafc' : '#94a3b8', fontSize: '11px', fontWeight: sel ? 700 : 500, cursor: 'pointer' }}>
                 {short}
@@ -697,14 +704,22 @@ const GlobalTab: React.FC = () => {
           })}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: '10px', color: '#64748b', fontWeight: 600, letterSpacing: '0.02em' }}>
+          <span>Cost per mile (PPP)</span>
+          <span>What $15B builds</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 11, marginTop: 8 }}>
           {INTERNATIONAL_PEERS.map((p, i) => {
             const sel = i === peerIndex || i === 0;
             return (
               <div key={p.id} style={{ opacity: sel ? 1 : 0.55 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: 4 }}>
-                  <span style={{ color: '#e2e8f0', fontWeight: sel ? 700 : 500 }}>{p.id === 'nyc-sas2' ? 'New York (2nd Ave Subway)' : p.name}</span>
-                  <span className="font-mono-num" style={{ color: p.color, fontWeight: 800 }}>{p.milesFor15B.toFixed(1)} mi</span>
+                  <span style={{ color: '#e2e8f0', fontWeight: sel ? 700 : 500 }}>{p.displayName ?? p.name}</span>
+                  <span className="font-mono-num" style={{ fontWeight: 800, whiteSpace: 'nowrap', marginLeft: 8 }}>
+                    <span style={{ color: '#cbd5e1', fontWeight: 600 }}>{p.costLabel}</span>
+                    <span style={{ color: '#64748b' }}> · </span>
+                    <span style={{ color: p.color }}>{p.milesLabel ?? p.milesFor15B.toFixed(1) + ' mi'}</span>
+                  </span>
                 </div>
                 <div style={{ height: i === 0 ? 9 : 11, background: 'rgba(148,163,184,0.12)', borderRadius: 999, overflow: 'hidden' }}>
                   <div style={{ width: `${Math.max(3, (p.milesFor15B / maxMi) * 100)}%`, height: '100%', background: p.color, borderRadius: 999, transition: 'width 0.25s' }} />
@@ -721,6 +736,19 @@ const GlobalTab: React.FC = () => {
           <Compass size={13} />
           <span>{showReachRing ? 'Comparison circles shown on 3D map' : 'Show comparison circles on 3D map'}</span>
         </button>
+      </section>
+
+      <section style={card} aria-label="Elite systems vs. NYC">
+        <h3 style={h3}>Elite Systems vs. NYC</h3>
+        <div className="elite-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
+          {ELITE_CARDS.map((c) => (
+            <div key={c.title} style={{ background: '#0a101d', border: '1px solid rgba(148,163,184,0.12)', borderTop: '2px solid ' + c.color, borderRadius: 6, padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#f1f5f9' }}>{c.title}</div>
+              <div className="font-mono-num" style={{ fontSize: '16px', fontWeight: 800, color: c.color, lineHeight: 1.15 }}>{c.stat}</div>
+              <div style={{ fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>{c.body}</div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section style={card}>
@@ -748,6 +776,33 @@ const GlobalTab: React.FC = () => {
     </>
   );
 };
+
+const ELITE_CARDS: { title: string; stat: string; body: React.ReactNode; color: string }[] = [
+  {
+    title: 'NYC (MTA)',
+    stat: '83.7% on time',
+    color: '#f87171',
+    body: <>Weekday on-time performance in 2025, its best non-pandemic year — about 1 in 6 trains still late. <strong>14%</strong> of the operating budget goes to debt payments.</>,
+  },
+  {
+    title: 'Tokyo Metro (Japan)',
+    stat: '¥89.6B profit',
+    color: '#f472b6',
+    body: <>Profitable: <strong>¥422.4B</strong> revenue and <strong>¥89.6B (~$600M)</strong> operating profit, a 21% margin (FY ended Mar 2026). It funds upgrades without drowning in bond debt.</>,
+  },
+  {
+    title: 'Singapore MRT',
+    stat: '3.15M train-km',
+    color: '#a78bfa',
+    body: <>Between delays over 5 minutes (LTA, Nov 2026 data); peaked at <strong>3.38M</strong> in Sept 2026. <strong>99.84%</strong> punctuality on its newest driverless line.</>,
+  },
+  {
+    title: 'China (Shanghai / Mainland)',
+    stat: '10,000+ km built',
+    color: '#fb7185',
+    body: <><strong>6,200+ mi</strong> of metro nationwide by end of 2025. <strong>Shanghai alone built ~900 km (~560 mi)</strong> in 30 years, with driverless trains and platform screen doors.</>,
+  },
+];
 
 const card: React.CSSProperties = {
   background: '#111927',
