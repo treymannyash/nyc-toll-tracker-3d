@@ -106,18 +106,21 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#070b12';
+  g.fillStyle = '#0A0A0B';
   g.fillRect(0, 0, W, H);
   // receipt paper
-  g.fillStyle = '#0e1524';
+  g.fillStyle = '#121214';
   g.fillRect(60, 50, W - 120, H - 100);
-  g.strokeStyle = 'rgba(251,191,36,0.55)';
-  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  g.lineWidth = 2;
   g.strokeRect(60, 50, W - 120, H - 100);
+  // Vignelli signature top rule
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(60, 50, W - 120, 6);
 
   const mono = (size: number, weight = 500) => `${weight} ${size}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
   const dash = (y: number) => {
-    g.strokeStyle = 'rgba(148,163,184,0.35)';
+    g.strokeStyle = 'rgba(255, 255, 255, 0.35)';
     g.lineWidth = 2;
     g.setLineDash([10, 10]);
     g.beginPath();
@@ -126,9 +129,9 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
     g.stroke();
     g.setLineDash([]);
   };
-  const row = (label: string, value: string, y: number, color = '#f1f5f9', size = 30) => {
+  const row = (label: string, value: string, y: number, color = '#FFFFFF', size = 30) => {
     g.font = mono(size);
-    g.fillStyle = '#94a3b8';
+    g.fillStyle = '#A1A1AA';
     g.textAlign = 'left';
     g.fillText(label, 110, y);
     g.fillStyle = color;
@@ -137,58 +140,58 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
   };
 
   g.textAlign = 'center';
-  g.fillStyle = '#fbbf24';
+  g.fillStyle = '#FCCC0A';
   g.font = mono(26, 700);
   g.fillText('NYC CONGESTION PRICING', W / 2, 125);
-  g.fillStyle = '#f8fafc';
+  g.fillStyle = '#FFFFFF';
   g.font = mono(52, 800);
   g.fillText('NYC DRIVER TOLL RECEIPT', W / 2, 190);
   dash(225);
 
   g.textAlign = 'left';
   g.font = mono(28);
-  g.fillStyle = '#cbd5e1';
+  g.fillStyle = '#D4D4D8';
   g.fillText(`Crossing:  ${m.entryName}`, 110, 280);
   g.fillText(`Payment:   ${m.payLabel}`, 110, 322);
   g.fillText(`Commute:   ${m.days} days/week · ${m.trips} trips/yr`, 110, 364);
   dash(400);
 
-  row('Daily total (2026)', money(m.rows[0].daily), 455, '#fbbf24', 34);
-  row('  Congestion charge', fmtMoney(m.rows[0].congestion), 500, '#fde68a', 28);
+  row('Daily total (2026)', money(m.rows[0].daily), 455, '#FCCC0A', 34);
+  row('  Congestion charge', fmtMoney(m.rows[0].congestion), 500, '#FCCC0A', 28);
   if (m.entry !== 'cordon') {
     row(
       m.entry === 'mta-tunnel' ? `  MTA tunnel toll${m.mtaRoundTrip ? ' (round trip)' : ' (inbound)'}` : '  Port Authority tunnel toll',
       fmtMoney(m.rows[0].tunnel),
       540,
-      '#fdba74',
+      '#FF6319',
       28
     );
   }
   dash(575);
 
   g.textAlign = 'left';
-  g.fillStyle = '#94a3b8';
+  g.fillStyle = '#A1A1AA';
   g.font = mono(26, 700);
   g.fillText('ANNUAL BILL', 110, 625);
-  row('2026  ($9 base)', money(m.rows[0].annual), 680, '#f8fafc', 36);
-  row('2028  ($12 base)', money(m.rows[1].annual), 735, '#fdba74', 36);
-  row('2031  ($15 base)', money(m.rows[2].annual), 790, '#fca5a5', 36);
+  row('2026  ($9 base)', money(m.rows[0].annual), 680, '#FFFFFF', 36);
+  row('2028  ($12 base)', money(m.rows[1].annual), 735, '#FF6319', 36);
+  row('2031  ($15 base)', money(m.rows[2].annual), 790, '#EE352E', 36);
   dash(825);
 
   g.textAlign = 'left';
-  g.fillStyle = '#94a3b8';
+  g.fillStyle = '#A1A1AA';
   g.font = mono(26, 700);
   g.fillText('WHERE MY 2026 CONGESTION DOLLARS GO', 110, 875);
-  row('Toll vendors (~15%)', money(m.vendorCut), 925, '#fb923c', 32);
-  row('MTA Borrowing Engine (~85%)', money(m.engineCut), 975, '#34d399', 32);
+  row('Toll vendors (~15%)', money(m.vendorCut), 925, '#FF6319', 32);
+  row('MTA Borrowing Engine (~85%)', money(m.engineCut), 975, '#6CBE45', 32);
   g.font = mono(22);
-  g.fillStyle = '#94a3b8';
+  g.fillStyle = '#A1A1AA';
   g.textAlign = 'left';
   g.fillText('21% of capital project spend goes to consulting/soft costs', 110, 1020);
   g.fillText('(vs. 5–10% for global peers).', 110, 1050);
   dash(1085);
 
-  g.fillStyle = '#94a3b8';
+  g.fillStyle = '#A1A1AA';
   g.font = mono(26, 700);
   g.fillText('WHAT $15B OF SUBWAY MONEY BUILDS', 110, 1135);
   const bench: [string, string, string][] = [
@@ -200,13 +203,13 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
   bench.forEach(([n, cost, mi], i) => {
     const y = 1185 + i * 42;
     g.font = mono(28, i === 0 ? 800 : 500);
-    g.fillStyle = i === 0 ? '#f87171' : '#e2e8f0';
+    g.fillStyle = i === 0 ? '#EE352E' : '#FFFFFF';
     g.textAlign = 'left';
     g.fillText(n, 110, y);
-    g.fillStyle = '#94a3b8';
+    g.fillStyle = '#A1A1AA';
     g.fillText(cost, 300, y);
     g.textAlign = 'right';
-    g.fillStyle = i === 0 ? '#f87171' : '#6ee7b7';
+    g.fillStyle = i === 0 ? '#EE352E' : '#6CBE45';
     g.fillText(mi, W - 110, y);
   });
 
@@ -214,16 +217,16 @@ function drawReceipt(m: BillModel): HTMLCanvasElement {
   g.save();
   g.translate(W / 2, 1392);
   g.rotate(-0.06);
-  g.strokeStyle = 'rgba(239,68,68,0.85)';
+  g.strokeStyle = 'rgba(238, 53, 46, 0.85)';
   g.lineWidth = 5;
   g.strokeRect(-330, -38, 660, 76);
-  g.fillStyle = 'rgba(248,113,113,0.95)';
+  g.fillStyle = 'rgba(238, 53, 46, 0.95)';
   g.font = mono(34, 800);
   g.textAlign = 'center';
   g.fillText('NO PROJECT-LEVEL TOLL LEDGER', 0, 12);
   g.restore();
 
-  g.fillStyle = '#64748b';
+  g.fillStyle = '#8E8E93';
   g.font = mono(24, 600);
   g.textAlign = 'center';
   g.fillText('mtareceipts.com', W / 2, 1490);
@@ -289,7 +292,7 @@ export const MyTollBill: React.FC = () => {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
           <span style={lbl}>Days per week</span>
-          <span className="font-mono-num" style={{ fontSize: 11, color: '#94a3b8' }}>{m.trips} trips/yr</span>
+          <span className="font-mono-num" style={{ fontSize: 11, color: '#A1A1AA' }}>{m.trips} trips/yr</span>
         </div>
         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -326,77 +329,78 @@ export const MyTollBill: React.FC = () => {
         aria-label="NYC Driver Toll Receipt"
         className="font-mono-num"
         style={{
-          background: '#0e1524',
-          border: '1px dashed rgba(251,191,36,0.55)',
-          borderRadius: 10,
+          background: '#121214',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          borderTop: '2px solid #FFFFFF',
+          borderRadius: 4,
           padding: '14px 16px',
           fontSize: 12,
-          color: '#e2e8f0',
+          color: '#FFFFFF',
         }}
       >
         <div style={{ textAlign: 'center' }}>
-          <div style={{ color: '#fbbf24', fontSize: 10, fontWeight: 700, letterSpacing: '0.12em' }}>NYC CONGESTION PRICING</div>
-          <div style={{ color: '#f8fafc', fontSize: 16, fontWeight: 800, marginTop: 2 }}>NYC DRIVER TOLL RECEIPT</div>
+          <div style={{ color: '#FCCC0A', fontSize: 10, fontWeight: 700, letterSpacing: '0.12em' }}>NYC CONGESTION PRICING</div>
+          <div style={{ color: '#FFFFFF', fontSize: 16, fontWeight: 800, marginTop: 2 }}>NYC DRIVER TOLL RECEIPT</div>
         </div>
         <hr style={hr} />
-        <div style={{ color: '#cbd5e1', lineHeight: 1.6 }}>
+        <div style={{ color: '#D4D4D8', lineHeight: 1.6 }}>
           <div>Crossing: {m.entryName}</div>
           <div>Payment: {m.payLabel}</div>
           <div>Commute: {m.days} days/week · {m.trips} trips/yr</div>
         </div>
         <hr style={hr} />
-        <Line l="Daily total (2026)" v={money(m.rows[0].daily)} c="#fbbf24" big roll />
-        <Line l="  Congestion charge" v={fmtMoney(m.rows[0].congestion)} c="#fde68a" roll />
+        <Line l="Daily total (2026)" v={money(m.rows[0].daily)} c="#FCCC0A" big roll />
+        <Line l="  Congestion charge" v={fmtMoney(m.rows[0].congestion)} c="#FCCC0A" roll />
         {m.entry !== 'cordon' && (
           <Line
             l={m.entry === 'mta-tunnel' ? `  MTA tunnel toll${m.mtaRoundTrip ? ' (round trip)' : ' (inbound)'}` : '  Port Authority tunnel toll'}
             v={fmtMoney(m.rows[0].tunnel)}
-            c="#fdba74"
+            c="#FF6319"
             roll
           />
         )}
         <hr style={hr} />
-        <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>ANNUAL BILL</div>
-        <Line l="2026  ($9 base)" v={money(m.rows[0].annual)} c="#f8fafc" big roll />
-        <Line l="2028  ($12 base)" v={money(m.rows[1].annual)} c="#fdba74" big roll />
-        <Line l="2031  ($15 base)" v={money(m.rows[2].annual)} c="#fca5a5" big roll />
+        <div style={{ color: '#A1A1AA', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>ANNUAL BILL</div>
+        <Line l="2026  ($9 base)" v={money(m.rows[0].annual)} c="#FFFFFF" big roll />
+        <Line l="2028  ($12 base)" v={money(m.rows[1].annual)} c="#FF6319" big roll />
+        <Line l="2031  ($15 base)" v={money(m.rows[2].annual)} c="#EE352E" big roll />
         <hr style={hr} />
-        <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>WHERE MY 2026 CONGESTION DOLLARS GO</div>
-        <Line l="Toll vendors (~15%)" v={money(m.vendorCut)} c="#fb923c" roll />
-        <Line l="MTA Borrowing Engine (~85%)" v={money(m.engineCut)} c="#34d399" roll />
-        <p style={{ margin: '6px 0 0', fontSize: 10.5, color: '#94a3b8', lineHeight: 1.45 }}>
+        <div style={{ color: '#A1A1AA', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>WHERE MY 2026 CONGESTION DOLLARS GO</div>
+        <Line l="Toll vendors (~15%)" v={money(m.vendorCut)} c="#FF6319" roll />
+        <Line l="MTA Borrowing Engine (~85%)" v={money(m.engineCut)} c="#6CBE45" roll />
+        <p style={{ margin: '6px 0 0', fontSize: 10.5, color: '#A1A1AA', lineHeight: 1.45 }}>
           Vendors: TransCore LP &amp; Conduent (2026 YTD ratio). Separately, 21% of capital project spend goes to consulting/soft-cost overhead, vs. 5–10% for global peers.
         </p>
         <hr style={hr} />
-        <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>WHAT $15B OF SUBWAY MONEY BUILDS</div>
+        <div style={{ color: '#A1A1AA', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>WHAT $15B OF SUBWAY MONEY BUILDS</div>
         {[
           ['NYC', '$4.31B/mi', '3.5 mi'],
           ['Paris', '$530M/mi', '28.3 mi'],
           ['Milan', '$294M/mi', '51 mi'],
           ['Spain', '$224M/mi', '67 mi'],
         ].map(([n, cost, mi], i) => (
-          <div key={n} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: i === 0 ? '#f87171' : '#e2e8f0', fontWeight: i === 0 ? 800 : 500 }}>
+          <div key={n} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: i === 0 ? '#EE352E' : '#FFFFFF', fontWeight: i === 0 ? 800 : 500 }}>
             <span style={{ width: 60 }}>{n}</span>
-            <span style={{ flex: 1, color: '#94a3b8' }}>{cost}</span>
-            <span style={{ color: i === 0 ? '#f87171' : '#6ee7b7' }}>{mi}</span>
+            <span style={{ flex: 1, color: '#A1A1AA' }}>{cost}</span>
+            <span style={{ color: i === 0 ? '#EE352E' : '#6CBE45' }}>{mi}</span>
           </div>
         ))}
         <div style={{ display: 'flex', justifyContent: 'center', margin: '12px 0 8px' }}>
-          <span style={{ border: '2px solid rgba(239,68,68,0.85)', color: '#f87171', fontWeight: 800, padding: '4px 10px', transform: 'rotate(-3deg)', letterSpacing: '0.06em', fontSize: 11.5 }}>
+          <span style={{ border: '2px solid rgba(238, 53, 46, 0.85)', color: '#EE352E', fontWeight: 800, padding: '4px 10px', transform: 'rotate(-3deg)', letterSpacing: '0.06em', fontSize: 11.5 }}>
             NO PROJECT-LEVEL TOLL LEDGER
           </span>
         </div>
-        <div style={{ textAlign: 'center', color: '#64748b', fontSize: 10.5 }}>mtareceipts.com</div>
+        <div style={{ textAlign: 'center', color: '#8E8E93', fontSize: 10.5 }}>mtareceipts.com</div>
       </section>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        <button className="pressable" onClick={download} style={action('#f59e0b', '#070b12')}>
+        <button className="pressable" onClick={download} style={{ ...action('#FFFFFF', '#0A0A0B'), border: '1px solid #FFFFFF' }}>
           <Download size={13} /> Download PNG
         </button>
-        <button className="pressable" onClick={copy} style={action('#1e293b', '#e2e8f0')}>
+        <button className="pressable" onClick={copy} style={action('#18181B', '#FFFFFF')}>
           {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy Summary'}
         </button>
-        <a href={tweet} target="_blank" rel="noopener noreferrer" style={{ ...action('#0f172a', '#e2e8f0'), textDecoration: 'none' }}>
+        <a href={tweet} target="_blank" rel="noopener noreferrer" style={{ ...action('#18181B', '#FFFFFF'), textDecoration: 'none' }}>
           <span style={{ fontWeight: 800 }}>𝕏</span> Share on X
         </a>
       </div>
@@ -406,24 +410,24 @@ export const MyTollBill: React.FC = () => {
 
 const Line: React.FC<{ l: string; v: string; c: string; big?: boolean; roll?: boolean }> = ({ l, v, c, big, roll }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: big ? 13.5 : 12 }}>
-    <span style={{ color: '#94a3b8', whiteSpace: 'pre' }}>{l}</span>
+    <span style={{ color: '#A1A1AA', whiteSpace: 'pre' }}>{l}</span>
     <span style={{ color: c, fontWeight: 700 }}>{roll ? <OdometerNumber value={v} /> : v}</span>
   </div>
 );
 
-const card: React.CSSProperties = { background: '#111927', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 10, padding: '12px 14px' };
-const lbl: React.CSSProperties = { fontSize: 10.5, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.04em', textTransform: 'uppercase' };
-const note: React.CSSProperties = { margin: '6px 0 0', fontSize: 10.5, color: '#94a3b8', lineHeight: 1.4 };
-const hr: React.CSSProperties = { border: 'none', borderTop: '1px dashed rgba(148,163,184,0.35)', margin: '9px 0' };
+const card: React.CSSProperties = { background: '#121214', border: '1px solid rgba(255, 255, 255, 0.16)', borderTop: '2px solid #FFFFFF', borderRadius: 4, padding: '12px 14px' };
+const lbl: React.CSSProperties = { fontSize: 10.5, fontWeight: 700, color: '#A1A1AA', letterSpacing: '0.04em', textTransform: 'uppercase' };
+const note: React.CSSProperties = { margin: '6px 0 0', fontSize: 10.5, color: '#A1A1AA', lineHeight: 1.4 };
+const hr: React.CSSProperties = { border: 'none', borderTop: '1px dashed rgba(255, 255, 255, 0.35)', margin: '9px 0' };
 
 function pill(active: boolean): React.CSSProperties {
   return {
     flex: 1,
     padding: '6px 6px',
-    borderRadius: 6,
-    border: active ? '1px solid rgba(251,191,36,0.55)' : '1px solid rgba(148,163,184,0.18)',
-    background: active ? 'rgba(251,191,36,0.16)' : '#080d17',
-    color: active ? '#fde68a' : '#94a3b8',
+    borderRadius: 2,
+    border: active ? '1px solid #FCCC0A' : '1px solid rgba(255, 255, 255, 0.18)',
+    background: active ? '#FCCC0A' : '#0A0A0B',
+    color: active ? '#0A0A0B' : '#A1A1AA',
     fontSize: 11,
     fontWeight: 700,
     cursor: 'pointer',
@@ -439,8 +443,8 @@ function action(bg: string, color: string): React.CSSProperties {
     justifyContent: 'center',
     gap: 6,
     padding: '8px 10px',
-    borderRadius: 8,
-    border: '1px solid rgba(148,163,184,0.25)',
+    borderRadius: 4,
+    border: '1px solid rgba(255, 255, 255, 0.25)',
     background: bg,
     color,
     fontSize: 12,

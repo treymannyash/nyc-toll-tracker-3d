@@ -20,10 +20,9 @@ export const AuditReceiptCard: React.FC = () => {
         width: 'min(390px, calc(100vw - 24px))',
         maxHeight: 'calc(100dvh - 160px)',
         overflowY: 'auto',
-        background: 'rgba(11, 17, 30, 0.96)',
-        backdropFilter: 'blur(12px)',
+        background: '#121214',
         border: `1px solid ${bucket.color}88`,
-        borderRadius: 12,
+        borderRadius: 4,
         boxShadow: '0 16px 48px rgba(0, 0, 0, 0.72)',
         zIndex: 45,
         padding: '13px 14px',
@@ -35,12 +34,12 @@ export const AuditReceiptCard: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ width: 10, height: 10, borderRadius: '50%', background: bucket.color }} />
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>{bucket.plainName}</h3>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#FFFFFF' }}>{bucket.plainName}</h3>
         </div>
         <button
           onClick={() => setReceiptOpen(false)}
           aria-label="Close receipt"
-          style={{ background: 'rgba(148,163,184,0.12)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 6, color: '#cbd5e1', padding: 5, cursor: 'pointer', display: 'flex' }}
+          style={{ background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)', borderRadius: 2, color: '#D4D4D8', padding: 5, cursor: 'pointer', display: 'flex' }}
         >
           <X size={14} />
         </button>
@@ -55,25 +54,25 @@ export const AuditReceiptCard: React.FC = () => {
         </div>
         <div style={tile}>
           <div style={tileLabel}>When it's done</div>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#f1f5f9', marginTop: 4 }}>{bucket.plainWhen}</div>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', marginTop: 4 }}>{bucket.plainWhen}</div>
         </div>
       </div>
 
-      <div style={{ background: 'rgba(245, 158, 11, 0.11)', border: '1px solid rgba(245, 158, 11, 0.38)', borderRadius: 8, padding: '8px 10px', display: 'flex', gap: '8px' }}>
-        <FileWarning size={16} color="#fbbf24" style={{ flexShrink: 0, marginTop: 1 }} />
+      <div style={{ background: 'rgba(252, 204, 10, 0.11)', border: '1px solid rgba(252, 204, 10, 0.38)', borderRadius: 4, padding: '8px 10px', display: 'flex', gap: '8px' }}>
+        <FileWarning size={16} color="#FCCC0A" style={{ flexShrink: 0, marginTop: 1 }} />
         <div>
-          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fde68a' }}>No Toll Receipt Ledger</div>
-          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#e2e8f0', lineHeight: 1.42 }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#FCCC0A' }}>No Toll Receipt Ledger</div>
+          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#FFFFFF', lineHeight: 1.42 }}>
             The MTA marks projects "Enabled by Congestion Pricing," but toll money is pooled to pay back borrowing. No public record ties your toll to this project.
           </p>
         </div>
       </div>
 
-      <div style={{ background: 'rgba(239, 68, 68, 0.09)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8, padding: '8px 10px', display: 'flex', gap: '8px' }}>
-        <AlertOctagon size={16} color="#f87171" style={{ flexShrink: 0, marginTop: 1 }} />
+      <div style={{ background: 'rgba(238, 53, 46, 0.09)', border: '1px solid rgba(238, 53, 46, 0.3)', borderRadius: 4, padding: '8px 10px', display: 'flex', gap: '8px' }}>
+        <AlertOctagon size={16} color="#EE352E" style={{ flexShrink: 0, marginTop: 1 }} />
         <div>
-          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fca5a5' }}>Red flag</div>
-          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#fecaca', lineHeight: 1.42 }}>{bucket.plainFlag}</p>
+          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#EE352E' }}>Red flag</div>
+          <p style={{ margin: '3px 0 0', fontSize: '11.5px', color: '#EE352E', lineHeight: 1.42 }}>{bucket.plainFlag}</p>
         </div>
       </div>
 
@@ -85,10 +84,10 @@ export const AuditReceiptCard: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '7px 10px',
-          borderRadius: 7,
-          border: '1px solid rgba(148,163,184,0.22)',
-          background: '#0a101d',
-          color: '#cbd5e1',
+          borderRadius: 2,
+          border: '1px solid rgba(255, 255, 255, 0.22)',
+          background: '#18181B',
+          color: '#D4D4D8',
           fontSize: '11.5px',
           fontWeight: 700,
           cursor: 'pointer',
@@ -99,29 +98,29 @@ export const AuditReceiptCard: React.FC = () => {
       </button>
 
       {detailsOpen && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11px', color: '#D4D4D8', lineHeight: 1.45 }}>
           <div>
-            <strong style={{ color: '#f8fafc' }}>{bucket.name}</strong> · {bucket.totalProjectBudget}
-            <div style={{ color: '#94a3b8' }}>{bucket.lockboxShare} · Agency: {bucket.agency}</div>
+            <strong style={{ color: '#FFFFFF' }}>{bucket.name}</strong> · {bucket.totalProjectBudget}
+            <div style={{ color: '#A1A1AA' }}>{bucket.lockboxShare} · Agency: {bucket.agency}</div>
           </div>
           <ul style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 3 }}>
             {bucket.verifiedFigures.map((f, i) => (
               <li key={i}>{f}</li>
             ))}
             {bucket.procurementRedFlags.map((f, i) => (
-              <li key={'r' + i} style={{ color: '#fecaca' }}>{f}</li>
+              <li key={'r' + i} style={{ color: '#EE352E' }}>{f}</li>
             ))}
           </ul>
-          <p style={{ margin: 0, color: '#94a3b8' }}>{bucket.noLedgerNote}</p>
-          <div style={{ borderTop: '1px solid rgba(148,163,184,0.14)', paddingTop: 7, color: '#94a3b8' }}>
-            <div><strong style={{ color: '#cbd5e1' }}>Law:</strong> NY PAL § 553-j locks net toll revenue for capital (80% NYCT / 10% LIRR / 10% Metro-North).</div>
+          <p style={{ margin: 0, color: '#A1A1AA' }}>{bucket.noLedgerNote}</p>
+          <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.14)', paddingTop: 7, color: '#A1A1AA' }}>
+            <div><strong style={{ color: '#D4D4D8' }}>Law:</strong> NY PAL § 553-j locks net toll revenue for capital (80% NYCT / 10% LIRR / 10% Metro-North).</div>
             <div style={{ marginTop: 3 }}>
-              <strong style={{ color: '#cbd5e1' }}>Short-term bridge loans ($1.75B):</strong>{' '}
+              <strong style={{ color: '#D4D4D8' }}>Short-term bridge loans ($1.75B):</strong>{' '}
               {DEBT_STACK.bridgeNotes.map((n) => `$${n.amountM}M ${n.name}`).join(' · ')}.
             </div>
-            <div style={{ marginTop: 3 }}><strong style={{ color: '#cbd5e1' }}>Long-term:</strong> {DEBT_STACK.longTermNote}</div>
+            <div style={{ marginTop: 3 }}><strong style={{ color: '#D4D4D8' }}>Long-term:</strong> {DEBT_STACK.longTermNote}</div>
             <div style={{ marginTop: 3 }}>
-              <strong style={{ color: '#cbd5e1' }}>Dec 2026 CPOC:</strong> ${DEBT_STACK.cpocSecuredDec2026M.toLocaleString()}M secured.
+              <strong style={{ color: '#D4D4D8' }}>Dec 2026 CPOC:</strong> ${DEBT_STACK.cpocSecuredDec2026M.toLocaleString()}M secured.
             </div>
           </div>
         </div>
@@ -138,10 +137,10 @@ export const AuditReceiptCard: React.FC = () => {
             alignItems: 'center',
             gap: '5px',
             padding: '6px 10px',
-            borderRadius: 7,
+            borderRadius: 2,
             border: `1px solid ${bucket.color}88`,
             background: `${bucket.color}22`,
-            color: '#f8fafc',
+            color: '#FFFFFF',
             fontSize: '11px',
             fontWeight: 700,
             cursor: 'pointer',
@@ -156,13 +155,13 @@ export const AuditReceiptCard: React.FC = () => {
 };
 
 const tile: React.CSSProperties = {
-  background: '#080d17',
-  border: '1px solid rgba(148,163,184,0.14)',
-  borderRadius: 8,
+  background: '#0A0A0B',
+  border: '1px solid rgba(255, 255, 255, 0.14)',
+  borderRadius: 4,
   padding: '7px 9px',
 };
 const tileLabel: React.CSSProperties = {
   fontSize: '10px',
-  color: '#94a3b8',
+  color: '#A1A1AA',
   fontWeight: 600,
 };

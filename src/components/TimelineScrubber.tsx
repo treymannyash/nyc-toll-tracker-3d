@@ -12,8 +12,8 @@ export const TimelineScrubber: React.FC = () => {
   return (
     <footer
       style={{
-        background: '#0a0f1a',
-        borderTop: '1px solid rgba(148, 163, 184, 0.18)',
+        background: '#0A0A0B',
+        borderTop: '1px solid rgba(255, 255, 255, 0.18)',
         padding: '6px 14px 7px',
         zIndex: 30,
         flexShrink: 0,
@@ -21,11 +21,11 @@ export const TimelineScrubber: React.FC = () => {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.04em' }}>2025–2032</span>
+          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#A1A1AA', letterSpacing: '0.04em' }}>2025–2032</span>
           <button onClick={() => step(-1)} disabled={selectedYear <= 2025} style={btn(selectedYear <= 2025)} aria-label="Previous year">
             <ChevronLeft size={13} />
           </button>
-          <span className="font-mono-num" style={{ fontSize: '13px', fontWeight: 800, color: '#f8fafc', minWidth: 36, textAlign: 'center' }}>
+          <span className="font-mono-num" style={{ fontSize: '13px', fontWeight: 800, color: '#FFFFFF', minWidth: 36, textAlign: 'center' }}>
             {selectedYear}
           </span>
           <button onClick={() => step(1)} disabled={selectedYear >= 2032} style={btn(selectedYear >= 2032)} aria-label="Next year">
@@ -37,10 +37,10 @@ export const TimelineScrubber: React.FC = () => {
               fontSize: '11px',
               fontWeight: 800,
               padding: '2px 7px',
-              borderRadius: 999,
-              background: 'rgba(245, 158, 11, 0.16)',
-              color: '#fde68a',
-              border: '1px solid rgba(251, 191, 36, 0.35)',
+              borderRadius: 2,
+              background: 'rgba(252, 204, 10, 0.16)',
+              color: '#FCCC0A',
+              border: '1px solid rgba(252, 204, 10, 0.35)',
             }}
           >
             ${yearData.tollRate} toll
@@ -74,7 +74,7 @@ export const TimelineScrubber: React.FC = () => {
                     fontFamily: 'inherit',
                     fontSize: '10px',
                     fontWeight: active ? 800 : 600,
-                    color: active ? '#fbbf24' : hike ? '#f87171' : '#64748b',
+                    color: active ? '#FCCC0A' : hike ? '#EE352E' : '#8E8E93',
                   }}
                 >
                   {y.year}
@@ -89,7 +89,7 @@ export const TimelineScrubber: React.FC = () => {
           style={{
             flex: '1 1 260px',
             fontSize: '11.5px',
-            color: '#e2e8f0',
+            color: '#FFFFFF',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -97,7 +97,7 @@ export const TimelineScrubber: React.FC = () => {
           title={yearData.headline}
         >
           {PLAIN_MILESTONES[selectedYear]}
-          {!yearData.isActual && <span style={{ color: '#64748b' }}> · projected</span>}
+          {!yearData.isActual && <span style={{ color: '#8E8E93' }}> · projected</span>}
         </div>
       </div>
     </footer>
@@ -111,10 +111,10 @@ function btn(disabled: boolean): React.CSSProperties {
     justifyContent: 'center',
     width: 22,
     height: 22,
-    borderRadius: 6,
-    border: '1px solid rgba(148, 163, 184, 0.22)',
-    background: disabled ? 'rgba(15,23,42,0.3)' : '#111927',
-    color: disabled ? '#475569' : '#e2e8f0',
+    borderRadius: 2,
+    border: '1px solid rgba(255, 255, 255, 0.22)',
+    background: disabled ? 'rgba(24, 24, 27, 0.3)' : '#121214',
+    color: disabled ? '#8E8E93' : '#FFFFFF',
     cursor: disabled ? 'not-allowed' : 'pointer',
   };
 }

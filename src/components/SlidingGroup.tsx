@@ -54,7 +54,7 @@ export const SlidingGroup: React.FC<Props> = ({ activeKey, children, className, 
             width: box.width,
             height: box.height,
             transform: `translate3d(${box.left}px, ${box.top}px, 0)`,
-            borderRadius: 6,
+            borderRadius: 2,
             pointerEvents: 'none',
             ...indicatorStyle,
           }}

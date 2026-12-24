@@ -6,6 +6,7 @@ import { TollClock } from './TollClock';
 import { SlidingGroup } from './SlidingGroup';
 import { Crossfade } from './Crossfade';
 import { MyTollBill } from './MyTollBill';
+import { SubwayBullet } from './SubwayBullet';
 import { TrackRecordPanel } from './TrackRecordPanel';
 import {
   CAPITAL_BUCKETS,
@@ -63,9 +64,9 @@ export const LockboxSankeyPane: React.FC = () => {
         role="tablist"
         aria-label="Money plumbing views"
         activeKey={leftTab}
-        indicatorStyle={{ background: 'rgba(245, 158, 11, 0.18)', boxShadow: 'inset 0 0 0 1px rgba(245,158,11,0.4)' }}
+        indicatorStyle={{ background: '#FCCC0A' }}
         className="left-tabbar"
-        style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
+        style={{ display: 'flex', gap: 4, padding: 3, background: '#0A0A0B', border: '1px solid rgba(255, 255, 255, 0.16)', borderRadius: 4 }}
       >
         {TABS.map((t) => {
           const active = leftTab === t.id;
@@ -82,13 +83,13 @@ export const LockboxSankeyPane: React.FC = () => {
               style={{
                 flex: '1 1 auto',
                 padding: '7px 6px',
-                borderRadius: 6,
+                borderRadius: 2,
                 border: 'none',
                 cursor: 'pointer',
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
                 minWidth: 0,
-                color: active ? '#fde68a' : '#94a3b8',
+                color: active ? '#0A0A0B' : '#A1A1AA',
               }}
             >
               <span className="tab-label-full">{label}</span>
@@ -113,15 +114,15 @@ const Takeaway: React.FC<{ accent: string; children: React.ReactNode }> = ({ acc
     style={{
       margin: 0,
       padding: '11px 13px',
-      borderRadius: 10,
-      background: '#111927',
+      borderRadius: 4,
+      background: '#121214',
       borderLeft: `3px solid ${accent}`,
-      border: '1px solid rgba(148,163,184,0.14)',
+      border: '1px solid rgba(255, 255, 255, 0.14)',
       borderLeftWidth: 3,
       borderLeftColor: accent,
       fontSize: '13.5px',
       lineHeight: 1.5,
-      color: '#f1f5f9',
+      color: '#FFFFFF',
       fontWeight: 500,
     }}
   >
@@ -172,13 +173,13 @@ const FollowTab: React.FC = () => {
     const unit = net / 15;
 
     const nodes: SNodeExtra[] = [
-      { id: 'gross', label: `Your ${fmtMoney(entryNet)} toll`, sublabel: `$${yearData.grossM.toFixed(0)}M collected`, tip: `${yearData.dataNote}: $${yearData.grossM.toFixed(2)}M gross`, color: '#f59e0b', stage: 0 },
-      { id: 'cameras', label: narrow ? 'Cameras' : 'Toll Cameras', sublabel: 'Roadside readers', tip: `${VENDORS[0].name} — ${VENDORS[0].contractValue} roadside. ${VENDORS[0].detail}`, color: '#f97316', stage: 1 },
-      { id: 'billing', label: narrow ? 'Billing' : 'Toll Billing', sublabel: 'E-ZPass & by mail', tip: `${VENDORS[1].name} — ${VENDORS[1].contractValue} E-ZPass/Tolls by Mail CSC. ${VENDORS[1].detail}`, color: '#fb923c', stage: 1 },
-      { id: 'tank', label: 'Borrowing Engine', sublabel: viewMode === 'cash' ? 'Backs bridge loans' : 'Backs $15B borrowed', tip: viewMode === 'cash' ? 'Year 1 net cash backed $1.75B in short-term bridge loans.' : 'Net toll revenue backs $15B in MTA borrowing.', color: viewMode === 'cash' ? '#10b981' : '#ef4444', stage: 1 },
-      { id: 'nyct', label: 'Subways & Buses', sublabel: '80%', tip: 'NY PAL § 553-j: 80% to NYCT (subways & buses)', color: '#06b6d4', stage: 2 },
-      { id: 'lirr', label: 'LIRR', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to LIRR', color: '#38bdf8', stage: 2 },
-      { id: 'mnr', label: 'Metro-North', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to Metro-North', color: '#60a5fa', stage: 2 },
+      { id: 'gross', label: `Your ${fmtMoney(entryNet)} toll`, sublabel: `$${yearData.grossM.toFixed(0)}M collected`, tip: `${yearData.dataNote}: $${yearData.grossM.toFixed(2)}M gross`, color: '#FCCC0A', stage: 0 },
+      { id: 'cameras', label: narrow ? 'Cameras' : 'Toll Cameras', sublabel: 'Roadside readers', tip: `${VENDORS[0].name} — ${VENDORS[0].contractValue} roadside. ${VENDORS[0].detail}`, color: '#FF6319', stage: 1 },
+      { id: 'billing', label: narrow ? 'Billing' : 'Toll Billing', sublabel: 'E-ZPass & by mail', tip: `${VENDORS[1].name} — ${VENDORS[1].contractValue} E-ZPass/Tolls by Mail CSC. ${VENDORS[1].detail}`, color: '#FF6319', stage: 1 },
+      { id: 'tank', label: 'Borrowing Engine', sublabel: viewMode === 'cash' ? 'Backs bridge loans' : 'Backs $15B borrowed', tip: viewMode === 'cash' ? 'Year 1 net cash backed $1.75B in short-term bridge loans.' : 'Net toll revenue backs $15B in MTA borrowing.', color: viewMode === 'cash' ? '#6CBE45' : '#EE352E', stage: 1 },
+      { id: 'nyct', label: 'Subways & Buses', sublabel: '80%', tip: 'NY PAL § 553-j: 80% to NYCT (subways & buses)', color: '#D4D4D8', stage: 2 },
+      { id: 'lirr', label: 'LIRR', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to LIRR', color: '#A7A9AC', stage: 2 },
+      { id: 'mnr', label: 'Metro-North', sublabel: '10%', tip: 'NY PAL § 553-j: 10% to Metro-North', color: '#4F7BD9', stage: 2 },
       ...CAPITAL_BUCKETS.map((b) => ({
         id: b.id,
         label: b.plainName,
@@ -191,21 +192,21 @@ const FollowTab: React.FC = () => {
     ];
       const idx = (id: string) => nodes.findIndex((n) => n.id === id);
     const links = [
-      { source: idx('gross'), target: idx('cameras'), value: +(opex * VENDORS[0].shareOfOpex).toFixed(1), id: 'a', color: '#f97316' },
-      { source: idx('gross'), target: idx('billing'), value: +(opex * VENDORS[1].shareOfOpex).toFixed(1), id: 'b', color: '#fb923c' },
-      { source: idx('gross'), target: idx('tank'), value: net, id: 'c', color: '#f59e0b' },
-      { source: idx('tank'), target: idx('nyct'), value: +(net * 0.8).toFixed(1), id: 'd', color: '#06b6d4' },
-      { source: idx('tank'), target: idx('lirr'), value: +(net * 0.1).toFixed(1), id: 'e', color: '#38bdf8' },
-      { source: idx('tank'), target: idx('mnr'), value: +(net * 0.1).toFixed(1), id: 'f', color: '#60a5fa' },
-      { source: idx('nyct'), target: idx('sgr'), value: +(unit * 3.5).toFixed(1), id: 'g', color: '#38bdf8', bucketId: 'sgr' },
-      { source: idx('nyct'), target: idx('sas2'), value: +(unit * 3.0).toFixed(1), id: 'h', color: '#ef4444', bucketId: 'sas2' },
-      { source: idx('nyct'), target: idx('cbtc'), value: +(unit * 3.0).toFixed(1), id: 'i', color: '#10b981', bucketId: 'cbtc' },
-      { source: idx('nyct'), target: idx('ada'), value: +(unit * 2.0).toFixed(1), id: 'j', color: '#a855f7', bucketId: 'ada' },
-      { source: idx('nyct'), target: idx('rolling'), value: +(unit * 0.5).toFixed(1), id: 'k', color: '#f59e0b', bucketId: 'rolling' },
-      { source: idx('lirr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'l', color: '#38bdf8', bucketId: 'sgr' },
-      { source: idx('lirr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'm', color: '#f59e0b', bucketId: 'rolling' },
-      { source: idx('mnr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'n', color: '#38bdf8', bucketId: 'sgr' },
-      { source: idx('mnr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'o', color: '#f59e0b', bucketId: 'rolling' },
+      { source: idx('gross'), target: idx('cameras'), value: +(opex * VENDORS[0].shareOfOpex).toFixed(1), id: 'a', color: '#FF6319' },
+      { source: idx('gross'), target: idx('billing'), value: +(opex * VENDORS[1].shareOfOpex).toFixed(1), id: 'b', color: '#FF6319' },
+      { source: idx('gross'), target: idx('tank'), value: net, id: 'c', color: '#FCCC0A' },
+      { source: idx('tank'), target: idx('nyct'), value: +(net * 0.8).toFixed(1), id: 'd', color: '#D4D4D8' },
+      { source: idx('tank'), target: idx('lirr'), value: +(net * 0.1).toFixed(1), id: 'e', color: '#A7A9AC' },
+      { source: idx('tank'), target: idx('mnr'), value: +(net * 0.1).toFixed(1), id: 'f', color: '#4F7BD9' },
+      { source: idx('nyct'), target: idx('sgr'), value: +(unit * 3.5).toFixed(1), id: 'g', color: '#A7A9AC', bucketId: 'sgr' },
+      { source: idx('nyct'), target: idx('sas2'), value: +(unit * 3.0).toFixed(1), id: 'h', color: '#EE352E', bucketId: 'sas2' },
+      { source: idx('nyct'), target: idx('cbtc'), value: +(unit * 3.0).toFixed(1), id: 'i', color: '#6CBE45', bucketId: 'cbtc' },
+      { source: idx('nyct'), target: idx('ada'), value: +(unit * 2.0).toFixed(1), id: 'j', color: '#B933AD', bucketId: 'ada' },
+      { source: idx('nyct'), target: idx('rolling'), value: +(unit * 0.5).toFixed(1), id: 'k', color: '#FCCC0A', bucketId: 'rolling' },
+      { source: idx('lirr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'l', color: '#A7A9AC', bucketId: 'sgr' },
+      { source: idx('lirr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'm', color: '#FCCC0A', bucketId: 'rolling' },
+      { source: idx('mnr'), target: idx('sgr'), value: +(unit * 0.75).toFixed(1), id: 'n', color: '#A7A9AC', bucketId: 'sgr' },
+      { source: idx('mnr'), target: idx('rolling'), value: +(unit * 0.75).toFixed(1), id: 'o', color: '#FCCC0A', bucketId: 'rolling' },
     ];
     const gen = sankey<SNodeExtra, SLinkExtra>()
       .nodeWidth(11)
@@ -218,9 +219,9 @@ const FollowTab: React.FC = () => {
   useEffect(() => {
     if (!lastPulseAt) return;
     const burst: ActiveParticle[] = [];
-    [0, 1, 2, 2, 2].forEach((li, i) => burst.push({ linkIndex: li, progress: -i * 0.08, speed: 0.02, color: li < 2 ? '#fb923c' : '#fbbf24', radius: li === 2 ? 5.5 : 4 }));
-    [3, 3, 4, 5].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.45 - i * 0.07, speed: 0.02, color: '#34d399', radius: 4.5 }));
-    [6, 7, 8, 9, 10, 11, 12, 13, 14].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.92 - (i % 5) * 0.06, speed: 0.019, color: graph.links[li]?.color ?? '#38bdf8', radius: 4.2 }));
+    [0, 1, 2, 2, 2].forEach((li, i) => burst.push({ linkIndex: li, progress: -i * 0.08, speed: 0.02, color: li < 2 ? '#FF6319' : '#FCCC0A', radius: li === 2 ? 5.5 : 4 }));
+    [3, 3, 4, 5].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.45 - i * 0.07, speed: 0.02, color: '#6CBE45', radius: 4.5 }));
+    [6, 7, 8, 9, 10, 11, 12, 13, 14].forEach((li, i) => burst.push({ linkIndex: li, progress: -0.92 - (i % 5) * 0.06, speed: 0.019, color: graph.links[li]?.color ?? '#A7A9AC', radius: 4.2 }));
     activeRef.current = [...activeRef.current.slice(-30), ...burst];
   }, [lastPulseAt, graph.links]);
 
@@ -231,7 +232,7 @@ const FollowTab: React.FC = () => {
       frame++;
       if (frame % 30 === 0 && activeRef.current.length < 18) {
         const li = Math.floor(Math.random() * graph.links.length);
-        activeRef.current.push({ linkIndex: li, progress: 0, speed: 0.008, color: graph.links[li]?.color ?? '#fbbf24', radius: 3 });
+        activeRef.current.push({ linkIndex: li, progress: 0, speed: 0.008, color: graph.links[li]?.color ?? '#FCCC0A', radius: 3 });
       }
       const keep: ActiveParticle[] = [];
       const out: { x: number; y: number; color: string; r: number }[] = [];
@@ -266,8 +267,8 @@ const FollowTab: React.FC = () => {
           role="radiogroup"
           aria-label="Where you enter the toll zone"
           activeKey={selectedEntryPoint}
-          indicatorStyle={{ background: 'rgba(251, 191, 36, 0.16)', boxShadow: 'inset 0 0 0 1px rgba(251,191,36,0.45)' }}
-          style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
+          indicatorStyle={{ background: '#FCCC0A' }}
+          style={{ display: 'flex', gap: 4, padding: 3, background: '#0A0A0B', border: '1px solid rgba(255, 255, 255, 0.16)', borderRadius: 4 }}
         >
           {ENTRY_POINTS.map((e) => {
             const active = selectedEntryPoint === e.id;
@@ -284,13 +285,13 @@ const FollowTab: React.FC = () => {
                 style={{
                   flex: 1,
                   padding: '6px 4px',
-                  borderRadius: 6,
+                  borderRadius: 2,
                   border: 'none',
                   cursor: 'pointer',
                   fontSize: '11px',
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
-                  color: active ? '#fde68a' : '#94a3b8',
+                  color: active ? '#0A0A0B' : '#A1A1AA',
                 }}
               >
                 {e.pillLabel} · <span className="font-mono-num">{fmtMoney(net)}</span>
@@ -298,29 +299,29 @@ const FollowTab: React.FC = () => {
             );
           })}
         </SlidingGroup>
-        <p style={{ margin: '0 2px', fontSize: '10px', color: '#64748b', lineHeight: 1.4 }} title={ENTRY_FOOTNOTE}>
+        <p style={{ margin: '0 2px', fontSize: '10px', color: '#8E8E93', lineHeight: 1.4 }} title={ENTRY_FOOTNOTE}>
           {ENTRY_FOOTNOTE}
         </p>
       </div>
 
       <Crossfade swapKey={`${selectedEntryPoint}-${selectedYear}`}>
-        <Takeaway accent="#f59e0b">
+        <Takeaway accent="#FCCC0A">
           {selectedEntryPoint === 'cordon' ? (
             <>
-              Out of every <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> toll in {selectedYear}, about{' '}
+              Out of every <strong style={{ color: '#FCCC0A' }}>{fmtMoney(yearData.tollRate)}</strong> toll in {selectedYear}, about{' '}
             </>
           ) : (
             <>
               Entering via {selectedEntryPoint === 'mta-tunnel' ? 'an MTA tunnel' : 'the Lincoln or Holland Tunnel'} in {selectedYear}, your{' '}
-              <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> congestion toll drops to{' '}
-              <strong style={{ color: '#fbbf24' }}>{fmtMoney(entryNet)}</strong> after a {fmtMoney(entryDef.credit)} crossing credit. Of that {fmtMoney(entryNet)}, about{' '}
+              <strong style={{ color: '#FCCC0A' }}>{fmtMoney(yearData.tollRate)}</strong> congestion toll drops to{' '}
+              <strong style={{ color: '#FCCC0A' }}>{fmtMoney(entryNet)}</strong> after a {fmtMoney(entryDef.credit)} crossing credit. Of that {fmtMoney(entryNet)}, about{' '}
             </>
           )}
-          <strong style={{ color: '#fb923c' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
-          <strong style={{ color: '#34d399' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
-          {!yearData.isActual && <span style={{ color: '#94a3b8' }}> (projected)</span>}
+          <strong style={{ color: '#FF6319' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
+          <strong style={{ color: '#6CBE45' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
+          {!yearData.isActual && <span style={{ color: '#A1A1AA' }}> (projected)</span>}
           {note && (
-            <span style={{ display: 'block', marginTop: 6, fontSize: '12px', color: '#cbd5e1' }}>
+            <span style={{ display: 'block', marginTop: 6, fontSize: '12px', color: '#D4D4D8' }}>
               {note}
               {sepToll && selectedEntryPoint === 'mta-tunnel' && (
                 <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound.</>
@@ -331,7 +332,7 @@ const FollowTab: React.FC = () => {
             </span>
           )}
           {selectedEntryPoint !== 'cordon' && selectedYear >= 2028 && (
-            <span style={{ display: 'block', marginTop: 4, fontSize: '11px', color: '#94a3b8' }}>
+            <span style={{ display: 'block', marginTop: 4, fontSize: '11px', color: '#A1A1AA' }}>
               The verified {fmtMoney(entryDef.credit)} credit is shown against the scheduled {fmtMoney(yearData.tollRate)} base toll.
             </span>
           )}
@@ -395,11 +396,11 @@ const FollowTab: React.FC = () => {
                     onMouseLeave={() => { setHoveredBucket(null); setTip(null); }}
                     onClick={() => { if (node.bucketId) selectBucket(node.bucketId as never, true); }}
                   >
-                    <rect x={x0} y={y0} width={Math.max(9, x1 - x0)} height={h} rx={3} fill={node.color} fillOpacity={active ? 1 : 0.88} stroke={active ? '#fff' : 'rgba(255,255,255,0.18)'} strokeWidth={active ? 1.8 : 0.8} />
+                    <rect x={x0} y={y0} width={Math.max(9, x1 - x0)} height={h} rx={2} fill={node.color} fillOpacity={active ? 1 : 0.88} stroke={active ? '#fff' : 'rgba(255,255,255,0.18)'} strokeWidth={active ? 1.8 : 0.8} />
                     {node.stage === 3 && (
                       <>
-                        <text x={x1 + 6} y={y0 + h / 2 - 3} fill="#f1f5f9" fontSize={fs} fontWeight={700}>{node.label}</text>
-                        <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#94a3b8" fontSize={fs - 1.5} className="font-mono-num">{node.sublabel}</text>
+                        <text x={x1 + 6} y={y0 + h / 2 - 3} fill="#FFFFFF" fontSize={fs} fontWeight={700}>{node.label}</text>
+                        <text x={x1 + 6} y={y0 + h / 2 + 10} fill="#A1A1AA" fontSize={fs - 1.5} className="font-mono-num">{node.sublabel}</text>
                       </>
                     )}
                     <title>{node.tip}</title>
@@ -420,10 +421,10 @@ const FollowTab: React.FC = () => {
               const fs = narrow ? 9 : 10.5;
               const grossTxt = narrow ? (gross?.label ?? '').replace(' toll', '') : gross?.label ?? '';
               const items = [
-                { want: gross?.x0 ?? 6, anchor: 'start' as const, text: grossTxt, color: '#f59e0b' },
-                { want: ((tank?.x0 ?? 0) + (tank?.x1 ?? 0)) / 2, anchor: 'middle' as const, text: narrow ? 'Borrowing Engine' : tank?.label ?? '', color: tank?.color ?? '#ef4444' },
-                { want: (split.x0 + split.x1) / 2, anchor: 'middle' as const, text: narrow ? 'Split' : '80 / 10 / 10 Split', color: '#06b6d4' },
-                { want: proj.x1 + 6, anchor: 'start' as const, text: 'Projects', color: '#94a3b8' },
+                { want: gross?.x0 ?? 6, anchor: 'start' as const, text: grossTxt, color: '#FCCC0A' },
+                { want: ((tank?.x0 ?? 0) + (tank?.x1 ?? 0)) / 2, anchor: 'middle' as const, text: narrow ? 'Borrowing Engine' : tank?.label ?? '', color: tank?.color ?? '#EE352E' },
+                { want: (split.x0 + split.x1) / 2, anchor: 'middle' as const, text: narrow ? 'Split' : '80 / 10 / 10 Split', color: '#D4D4D8' },
+                { want: proj.x1 + 6, anchor: 'start' as const, text: 'Projects', color: '#A1A1AA' },
               ].map((it) => {
                 const w = it.text.length * fs * 0.58 + 14;
                 let left = it.anchor === 'start' ? it.want : it.want - w / 2;
@@ -445,8 +446,8 @@ const FollowTab: React.FC = () => {
               }
               return items.map((it, i) => (
                 <g key={i} pointerEvents="none">
-                  <rect x={it.left} y={8} width={it.w} height={22} rx={6} fill="#0b1220" stroke={`${it.color}99`} strokeWidth={1} />
-                  <text x={it.left + it.w / 2} y={23} textAnchor="middle" fontSize={fs} fontWeight={700} fill="#f8fafc">{it.text}</text>
+                  <rect x={it.left} y={8} width={it.w} height={22} rx={2} fill="#121214" stroke={`${it.color}99`} strokeWidth={1} />
+                  <text x={it.left + it.w / 2} y={23} textAnchor="middle" fontSize={fs} fontWeight={700} fill="#FFFFFF">{it.text}</text>
                 </g>
               ));
             })()}
@@ -465,9 +466,9 @@ const FollowTab: React.FC = () => {
                 const py = cy - ph / 2;
                 return (
                   <g key={n.id} pointerEvents="none">
-                    <rect x={px} y={py} width={pw} height={ph} rx={5} fill="#0b1220" stroke="rgba(148,163,184,0.35)" strokeWidth={0.8} />
-                    <text x={px + 5} y={py + (narrow ? 10 : 12)} fill="#f1f5f9" fontSize={fs} fontWeight={700}>{name}</text>
-                    <text x={px + 5} y={py + (narrow ? 20 : 23)} fill="#cbd5e1" fontSize={fs - 1.5} className="font-mono-num">{pct}</text>
+                    <rect x={px} y={py} width={pw} height={ph} rx={2} fill="#121214" stroke="rgba(255, 255, 255, 0.35)" strokeWidth={0.8} />
+                    <text x={px + 5} y={py + (narrow ? 10 : 12)} fill="#FFFFFF" fontSize={fs} fontWeight={700}>{name}</text>
+                    <text x={px + 5} y={py + (narrow ? 20 : 23)} fill="#D4D4D8" fontSize={fs - 1.5} className="font-mono-num">{pct}</text>
                     <title>{n.tip}</title>
                   </g>
                 );
@@ -492,7 +493,7 @@ const FollowTab: React.FC = () => {
                 const anchorX = i === 0 ? tx + widths[i] : tx;
                 return (
                   <g key={n.id} pointerEvents="none">
-                    <text x={tx} y={ly} textAnchor="start" fill="#fdba74" fontSize={fs} fontWeight={700}>{texts[i]}</text>
+                    <text x={tx} y={ly} textAnchor="start" fill="#FF6319" fontSize={fs} fontWeight={700}>{texts[i]}</text>
                     <path d={`M${cx} ${yb + 2} L${cx} ${ly - 4} L${i === 0 ? Math.min(cx, anchorX) : Math.max(cx, anchorX)} ${ly - 4}`} stroke={n.color} strokeWidth={1} fill="none" opacity={0.85} />
                     <title>{n.tip}</title>
                   </g>
@@ -501,23 +502,23 @@ const FollowTab: React.FC = () => {
             })()}
           </svg>
           {narrow && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', margin: '2px 2px 0', fontSize: 10.5, color: '#e2e8f0', fontWeight: 600 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', margin: '2px 2px 0', fontSize: 10.5, color: '#FFFFFF', fontWeight: 600 }}>
               {graph.nodes.filter((n) => n.stage === 2).map((n) => (
                 <span key={n.id} title={n.tip} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ width: 8, height: 8, borderRadius: 2, background: n.color, display: 'inline-block' }} />
-                  {n.label} <span className="font-mono-num" style={{ color: '#94a3b8', fontWeight: 500 }}>{n.sublabel}</span>
+                  {n.label} <span className="font-mono-num" style={{ color: '#A1A1AA', fontWeight: 500 }}>{n.sublabel}</span>
                 </span>
               ))}
             </div>
           )}
           {tip && (
-            <div style={{ position: 'absolute', left: Math.min(tip.x + 12, Math.max(0, svgWidth - 230)), top: tip.y + 14, pointerEvents: 'none', background: 'rgba(7,11,18,0.95)', border: '1px solid rgba(148,163,184,0.3)', borderRadius: 7, padding: '6px 8px', fontSize: '10.5px', color: '#e2e8f0', maxWidth: 220, zIndex: 5 }}>
+            <div style={{ position: 'absolute', left: Math.min(tip.x + 12, Math.max(0, svgWidth - 230)), top: tip.y + 14, pointerEvents: 'none', background: 'rgba(10, 10, 11, 0.95)', border: '1px solid rgba(255, 255, 255, 0.3)', borderRadius: 2, padding: '6px 8px', fontSize: '10.5px', color: '#FFFFFF', maxWidth: 220, zIndex: 5 }}>
               {tip.text}
             </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.12)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(255, 255, 255, 0.12)' }}>
           {CAPITAL_BUCKETS.map((b) => {
             const active = selectedBucketId === b.id;
             return (
@@ -526,16 +527,17 @@ const FollowTab: React.FC = () => {
                 onClick={() => selectBucket(b.id, true)}
                 onMouseEnter={() => setHoveredBucket(b.id)}
                 onMouseLeave={() => setHoveredBucket(null)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 8px', borderRadius: 6, border: active ? `1px solid ${b.color}` : '1px solid rgba(148,163,184,0.18)', background: active ? `${b.color}22` : '#0a101d', color: active ? '#f8fafc' : '#cbd5e1', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 8px', borderRadius: 2, border: active ? `1px solid ${b.color}` : '1px solid rgba(255, 255, 255, 0.18)', background: active ? `${b.color}22` : '#18181B', color: active ? '#FFFFFF' : '#D4D4D8', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: b.color }} />
+                {b.id === 'sas2' && <SubwayBullet line="Q" size={15} />}
                 <span>{b.plainName} (${b.crzAllocationB.toFixed(0)}B)</span>
-                <Receipt size={11} color="#94a3b8" />
+                <Receipt size={11} color="#A1A1AA" />
               </button>
             );
           })}
         </div>
-        <p style={{ margin: '8px 0 0', fontSize: '10.5px', color: '#64748b' }}>
+        <p style={{ margin: '8px 0 0', fontSize: '10.5px', color: '#8E8E93' }}>
           Tap any project to see it on the 3D map and open its receipt. Hover a box for vendor and legal details.
         </p>
       </section>
@@ -550,16 +552,16 @@ const CashDebtTab: React.FC = () => {
 
   return (
     <>
-      <div style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}>
+      <div style={{ display: 'flex', gap: 4, padding: 3, background: '#0A0A0B', border: '1px solid rgba(255, 255, 255, 0.16)', borderRadius: 4 }}>
         {(['debt', 'cash'] as const).map((m) => {
           const active = viewMode === m;
-          const accent = m === 'debt' ? '#fca5a5' : '#6ee7b7';
+          const accent = m === 'debt' ? '#EE352E' : '#6CBE45';
           return (
             <button
               key={m}
               onClick={() => setViewMode(m)}
               className="pressable"
-              style={{ flex: 1, padding: '7px 8px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: '11.5px', fontWeight: 700, background: active ? (m === 'debt' ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') : 'transparent', color: active ? accent : '#94a3b8' }}
+              style={{ flex: 1, padding: '7px 8px', borderRadius: 2, border: 'none', cursor: 'pointer', fontSize: '11.5px', fontWeight: 700, background: active ? (m === 'debt' ? 'rgba(238, 53, 46, 0.2)' : 'rgba(108, 190, 69, 0.2)') : 'transparent', color: active ? accent : '#A1A1AA' }}
             >
               {m === 'debt' ? 'The $15B Borrowed Promise' : 'Year 1 Cash Reality'}
             </button>
@@ -569,33 +571,33 @@ const CashDebtTab: React.FC = () => {
 
       {debt ? (
         <>
-          <Takeaway accent="#ef4444">
-            The <strong style={{ color: '#fbbf24' }}>$9</strong> toll alone only covers about <strong>$7B–$8B</strong> of the{' '}
-            <strong style={{ color: '#f87171' }}>$15B</strong> borrowed. Paying back the rest depends on raising the toll to{' '}
+          <Takeaway accent="#EE352E">
+            The <strong style={{ color: '#FCCC0A' }}>$9</strong> toll alone only covers about <strong>$7B–$8B</strong> of the{' '}
+            <strong style={{ color: '#EE352E' }}>$15B</strong> borrowed. Paying back the rest depends on raising the toll to{' '}
             <strong>$12 in 2028</strong> and <strong>$15 in 2031</strong>.
           </Takeaway>
           <section style={card}>
             <h3 style={h3}>How much each toll covers</h3>
-            <div style={{ height: 16, borderRadius: 999, overflow: 'hidden', display: 'flex', background: 'rgba(148,163,184,0.14)', marginTop: 10 }}>
-              <div style={{ width: '50%', background: '#f59e0b' }} />
-              <div style={{ width: '25%', background: '#f97316' }} />
-              <div style={{ width: '25%', background: '#ef4444' }} />
+            <div style={{ height: 16, borderRadius: 2, overflow: 'hidden', display: 'flex', background: 'rgba(255, 255, 255, 0.14)', marginTop: 10 }}>
+              <div style={{ width: '50%', background: '#FCCC0A' }} />
+              <div style={{ width: '25%', background: '#FF6319' }} />
+              <div style={{ width: '25%', background: '#EE352E' }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, fontSize: '12px' }}>
-              <Legend color="#f59e0b" text="$9 toll (today)" value="~$7B–$8B" />
-              <Legend color="#f97316" text="$12 toll (2028)" value="more of the $15B" />
-              <Legend color="#ef4444" text="$15 toll (2031)" value="full $15B" />
+              <Legend color="#FCCC0A" text="$9 toll (today)" value="~$7B–$8B" />
+              <Legend color="#FF6319" text="$12 toll (2028)" value="more of the $15B" />
+              <Legend color="#EE352E" text="$15 toll (2031)" value="full $15B" />
             </div>
-            <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
+            <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#D4D4D8', lineHeight: 1.5 }}>
               The $15B is made up of <strong>$13.1B in long-term bonds</strong> plus <strong>pay-as-you-go cash</strong>. Bond payments are paused for the first 3 years, then the toll money services decades of debt.
             </p>
           </section>
         </>
       ) : (
         <>
-          <Takeaway accent="#10b981">
-            In year one, <strong style={{ color: '#34d399' }}>$562M</strong> in net toll cash went to back{' '}
-            <strong>$1.75B in short-term bridge loans</strong> — while about <strong style={{ color: '#fbbf24' }}>$496M</strong> of early project spending came from borrowed money.
+          <Takeaway accent="#6CBE45">
+            In year one, <strong style={{ color: '#6CBE45' }}>$562M</strong> in net toll cash went to back{' '}
+            <strong>$1.75B in short-term bridge loans</strong> — while about <strong style={{ color: '#FCCC0A' }}>$496M</strong> of early project spending came from borrowed money.
           </Takeaway>
           <section style={card}>
             <h3 style={h3}>The $1.75B in short-term bridge loans</h3>
@@ -607,16 +609,16 @@ const CashDebtTab: React.FC = () => {
               ].map((n, i) => (
                 <div key={i}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: 3 }}>
-                    <span style={{ color: '#cbd5e1' }}>{n.label}</span>
-                    <span className="font-mono-num" style={{ color: '#38bdf8', fontWeight: 800 }}>${n.amt}M</span>
+                    <span style={{ color: '#D4D4D8' }}>{n.label}</span>
+                    <span className="font-mono-num" style={{ color: '#A7A9AC', fontWeight: 800 }}>${n.amt}M</span>
                   </div>
-                  <div style={{ height: 8, background: 'rgba(148,163,184,0.12)', borderRadius: 999 }}>
-                    <div style={{ width: `${(n.amt / 750) * 100}%`, height: '100%', background: '#38bdf8', borderRadius: 999 }} />
+                  <div style={{ height: 8, background: 'rgba(255, 255, 255, 0.12)', borderRadius: 2 }}>
+                    <div style={{ width: `${(n.amt / 750) * 100}%`, height: '100%', background: '#A7A9AC', borderRadius: 2 }} />
                   </div>
                 </div>
               ))}
             </div>
-            <p style={{ margin: '12px 0 0', fontSize: '11.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+            <p style={{ margin: '12px 0 0', fontSize: '11.5px', color: '#A1A1AA', lineHeight: 1.5 }}>
               By law, net toll money is kept out of the MTA's day-to-day operating budget and split 80% subways &amp; buses / 10% LIRR / 10% Metro-North. Exact loan names are in Risks &amp; Sources.
             </p>
           </section>
@@ -627,14 +629,14 @@ const CashDebtTab: React.FC = () => {
       <section style={card}>
         <h3 style={h3}>The Mortgage Multiplier</h3>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, marginTop: 12, justifyContent: 'center' }}>
-          <Tank label="Year 1 net toll cash" value="$0.56B" fill={0.56 / 15} color="#f59e0b" />
-          <div style={{ fontSize: '20px', color: '#64748b', paddingBottom: 40 }}>→</div>
-          <Tank label="Borrowed for transit" value="$15B" fill={1} color="#ef4444" />
+          <Tank label="Year 1 net toll cash" value="$0.56B" fill={0.56 / 15} color="#FCCC0A" />
+          <div style={{ fontSize: '20px', color: '#8E8E93', paddingBottom: 40 }}>→</div>
+          <Tank label="Borrowed for transit" value="$15B" fill={1} color="#EE352E" />
         </div>
-        <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#cbd5e1', textAlign: 'center', lineHeight: 1.5 }}>
-          About <strong className="font-mono-num" style={{ color: '#f87171' }}>27×</strong> year one's net toll cash is being borrowed against future tolls.
+        <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#D4D4D8', textAlign: 'center', lineHeight: 1.5 }}>
+          About <strong className="font-mono-num" style={{ color: '#EE352E' }}>27×</strong> year one's net toll cash is being borrowed against future tolls.
         </p>
-        <p style={{ margin: '6px 0 0', fontSize: '10.5px', color: '#64748b', textAlign: 'center' }}>
+        <p style={{ margin: '6px 0 0', fontSize: '10.5px', color: '#8E8E93', textAlign: 'center' }}>
           The 3D map columns show {debt ? 'each project’s share of the $15B borrowed promise' : 'each project’s share of early borrowed spending'}.
         </p>
       </section>
@@ -644,19 +646,19 @@ const CashDebtTab: React.FC = () => {
 
 const Tank: React.FC<{ label: string; value: string; fill: number; color: string }> = ({ label, value, fill, color }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-    <div style={{ width: 64, height: 120, borderRadius: 8, border: `1.5px solid ${color}aa`, background: '#080d17', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.max(4, fill * 100)}%`, background: `linear-gradient(180deg, ${color}cc, ${color}66)` }} />
+    <div style={{ width: 64, height: 120, borderRadius: 4, border: `1.5px solid ${color}aa`, background: '#0A0A0B', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.max(4, fill * 100)}%`, background: color }} />
     </div>
     <span className="font-mono-num" style={{ fontSize: '14px', fontWeight: 800, color }}>{value}</span>
-    <span style={{ fontSize: '10.5px', color: '#94a3b8', textAlign: 'center', maxWidth: 100 }}>{label}</span>
+    <span style={{ fontSize: '10.5px', color: '#A1A1AA', textAlign: 'center', maxWidth: 100 }}>{label}</span>
   </div>
 );
 
 const Legend: React.FC<{ color: string; text: string; value: string }> = ({ color, text, value }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
     <span style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
-    <span style={{ color: '#cbd5e1', flex: 1 }}>{text}</span>
-    <span className="font-mono-num" style={{ color: '#f1f5f9', fontWeight: 700 }}>{value}</span>
+    <span style={{ color: '#D4D4D8', flex: 1 }}>{text}</span>
+    <span className="font-mono-num" style={{ color: '#FFFFFF', fontWeight: 700 }}>{value}</span>
   </div>
 );
 
@@ -673,7 +675,7 @@ const GlobalTab: React.FC = () => {
   return (
     <>
       <Takeaway accent={peer.color}>
-        For <strong>$15B</strong>, New York builds about <strong style={{ color: '#f87171' }}>3.5 miles</strong> of subway.{' '}
+        For <strong>$15B</strong>, New York builds about <strong style={{ color: '#EE352E' }}>3.5 miles</strong> of subway.{' '}
         {peer.id === 'nyc-sas2' ? (
           <>Pick another city below to compare.</>
         ) : (
@@ -697,14 +699,14 @@ const GlobalTab: React.FC = () => {
             const sel = i === peerIndex;
             const short = p.shortLabel ?? p.country;
             return (
-              <button key={p.id} onClick={() => setPeerIndex(i)} style={{ padding: '4px 8px', borderRadius: 6, border: sel ? `1px solid ${p.color}` : '1px solid rgba(148,163,184,0.16)', background: sel ? `${p.color}22` : '#080d17', color: sel ? '#f8fafc' : '#94a3b8', fontSize: '11px', fontWeight: sel ? 700 : 500, cursor: 'pointer' }}>
+              <button key={p.id} onClick={() => setPeerIndex(i)} style={{ padding: '4px 8px', borderRadius: 2, border: sel ? `1px solid ${p.color}` : '1px solid rgba(255, 255, 255, 0.16)', background: sel ? `${p.color}22` : '#0A0A0B', color: sel ? '#FFFFFF' : '#A1A1AA', fontSize: '11px', fontWeight: sel ? 700 : 500, cursor: 'pointer' }}>
                 {short}
               </button>
             );
           })}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: '10px', color: '#64748b', fontWeight: 600, letterSpacing: '0.02em' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: '10px', color: '#8E8E93', fontWeight: 600, letterSpacing: '0.02em' }}>
           <span>Cost per mile (PPP)</span>
           <span>What $15B builds</span>
         </div>
@@ -714,15 +716,15 @@ const GlobalTab: React.FC = () => {
             return (
               <div key={p.id} style={{ opacity: sel ? 1 : 0.55 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', marginBottom: 4 }}>
-                  <span style={{ color: '#e2e8f0', fontWeight: sel ? 700 : 500 }}>{p.displayName ?? p.name}</span>
+                  <span style={{ color: '#FFFFFF', fontWeight: sel ? 700 : 500 }}>{p.displayName ?? p.name}</span>
                   <span className="font-mono-num" style={{ fontWeight: 800, whiteSpace: 'nowrap', marginLeft: 8 }}>
-                    <span style={{ color: '#cbd5e1', fontWeight: 600 }}>{p.costLabel}</span>
-                    <span style={{ color: '#64748b' }}> · </span>
+                    <span style={{ color: '#D4D4D8', fontWeight: 600 }}>{p.costLabel}</span>
+                    <span style={{ color: '#8E8E93' }}> · </span>
                     <span style={{ color: p.color }}>{p.milesLabel ?? p.milesFor15B.toFixed(1) + ' mi'}</span>
                   </span>
                 </div>
-                <div style={{ height: i === 0 ? 9 : 11, background: 'rgba(148,163,184,0.12)', borderRadius: 999, overflow: 'hidden' }}>
-                  <div style={{ width: `${Math.max(3, (p.milesFor15B / maxMi) * 100)}%`, height: '100%', background: p.color, borderRadius: 999, transition: 'width 0.25s' }} />
+                <div style={{ height: i === 0 ? 9 : 11, background: 'rgba(255, 255, 255, 0.12)', borderRadius: 2, overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.max(3, (p.milesFor15B / maxMi) * 100)}%`, height: '100%', background: p.color, borderRadius: 2, transition: 'width 0.25s' }} />
                 </div>
               </div>
             );
@@ -731,7 +733,7 @@ const GlobalTab: React.FC = () => {
 
         <button
           onClick={() => { setShowReachRing(!showReachRing); if (!showReachRing) setMobileTab('map'); }}
-          style={{ marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 7, border: showReachRing ? `1px solid ${peer.color}` : '1px solid rgba(148,163,184,0.22)', background: showReachRing ? `${peer.color}22` : '#0a101d', color: '#e2e8f0', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+          style={{ marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 2, border: showReachRing ? `1px solid ${peer.color}` : '1px solid rgba(255, 255, 255, 0.22)', background: showReachRing ? `${peer.color}22` : '#18181B', color: '#FFFFFF', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
         >
           <Compass size={13} />
           <span>{showReachRing ? 'Comparison circles shown on 3D map' : 'Show comparison circles on 3D map'}</span>
@@ -742,10 +744,10 @@ const GlobalTab: React.FC = () => {
         <h3 style={h3}>Elite Systems vs. NYC</h3>
         <div className="elite-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
           {ELITE_CARDS.map((c) => (
-            <div key={c.title} style={{ background: '#0a101d', border: '1px solid rgba(148,163,184,0.12)', borderTop: '2px solid ' + c.color, borderRadius: 6, padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#f1f5f9' }}>{c.title}</div>
+            <div key={c.title} style={{ background: '#18181B', border: '1px solid rgba(255, 255, 255, 0.12)', borderTop: '2px solid ' + c.color, borderRadius: 2, padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#FFFFFF' }}>{c.title}</div>
               <div className="font-mono-num" style={{ fontSize: '16px', fontWeight: 800, color: c.color, lineHeight: 1.15 }}>{c.stat}</div>
-              <div style={{ fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>{c.body}</div>
+              <div style={{ fontSize: '11px', color: '#D4D4D8', lineHeight: 1.45 }}>{c.body}</div>
             </div>
           ))}
         </div>
@@ -755,7 +757,7 @@ const GlobalTab: React.FC = () => {
         <button
           onClick={() => setWhyOpen(!whyOpen)}
           aria-expanded={whyOpen}
-          style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', color: '#e2e8f0', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+          style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
         >
           <span>Why NYC costs more</span>
           {whyOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -764,12 +766,12 @@ const GlobalTab: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10 }}>
             {NYU_TCP_MULTIPLIERS.map((m) => (
               <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '11.5px' }}>
-                <span className="font-mono-num" style={{ color: '#fca5a5', fontWeight: 800, minWidth: 42 }}>{m.factor}</span>
-                <span style={{ color: '#e2e8f0', fontWeight: 600, minWidth: 84 }}>{m.label}</span>
-                <span style={{ color: '#94a3b8' }}>{m.detail}</span>
+                <span className="font-mono-num" style={{ color: '#EE352E', fontWeight: 800, minWidth: 42 }}>{m.factor}</span>
+                <span style={{ color: '#FFFFFF', fontWeight: 600, minWidth: 84 }}>{m.label}</span>
+                <span style={{ color: '#A1A1AA' }}>{m.detail}</span>
               </div>
             ))}
-            <p style={{ margin: '4px 0 0', fontSize: '10.5px', color: '#64748b' }}>Source: NYU Transit Costs Project, 2025 (purchasing-power adjusted).</p>
+            <p style={{ margin: '4px 0 0', fontSize: '10.5px', color: '#8E8E93' }}>Source: NYU Transit Costs Project, 2025 (purchasing-power adjusted).</p>
           </div>
         )}
       </section>
@@ -781,36 +783,37 @@ const ELITE_CARDS: { title: string; stat: string; body: React.ReactNode; color: 
   {
     title: 'NYC (MTA)',
     stat: '83.7% on time',
-    color: '#f87171',
+    color: '#EE352E',
     body: <>Weekday on-time performance in 2025, its best non-pandemic year — about 1 in 6 trains still late. <strong>14%</strong> of the operating budget goes to debt payments.</>,
   },
   {
     title: 'Tokyo Metro (Japan)',
     stat: '¥89.6B profit',
-    color: '#f472b6',
+    color: '#FF6319',
     body: <>Profitable: <strong>¥422.4B</strong> revenue and <strong>¥89.6B (~$600M)</strong> operating profit, a 21% margin (FY ended Mar 2026). It funds upgrades without drowning in bond debt.</>,
   },
   {
     title: 'Singapore MRT',
     stat: '3.15M train-km',
-    color: '#a78bfa',
+    color: '#B933AD',
     body: <>Between delays over 5 minutes (LTA, Nov 2026 data); peaked at <strong>3.38M</strong> in Sept 2026. <strong>99.84%</strong> punctuality on its newest driverless line.</>,
   },
   {
     title: 'China (Shanghai / Mainland)',
     stat: '10,000+ km built',
-    color: '#fb7185',
+    color: '#FF6319',
     body: <><strong>6,200+ mi</strong> of metro nationwide by end of 2025. <strong>Shanghai alone built ~900 km (~560 mi)</strong> in 30 years, with driverless trains and platform screen doors.</>,
   },
 ];
 
 const card: React.CSSProperties = {
-  background: '#111927',
-  border: '1px solid rgba(148, 163, 184, 0.16)',
-  borderRadius: 10,
+  background: '#121214',
+  borderTop: '2px solid #FFFFFF',
+  border: '1px solid rgba(255, 255, 255, 0.16)',
+  borderRadius: 4,
   padding: '13px 14px',
 };
-const h3: React.CSSProperties = { margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#e2e8f0' };
+const h3: React.CSSProperties = { margin: 0, fontSize: '12.5px', fontWeight: 800, color: '#FFFFFF' };
 
 
 

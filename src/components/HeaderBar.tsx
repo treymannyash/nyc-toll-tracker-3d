@@ -32,8 +32,8 @@ export const HeaderBar: React.FC = () => {
         justifyContent: 'space-between',
         gap: '10px',
         padding: '8px 14px',
-        background: 'linear-gradient(180deg, #0d1424 0%, #080d17 100%)',
-        borderBottom: '1px solid rgba(148, 163, 184, 0.16)',
+        background: '#0A0A0B',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.16)',
         zIndex: 30,
         flexShrink: 0,
         flexWrap: 'wrap',
@@ -45,38 +45,38 @@ export const HeaderBar: React.FC = () => {
             margin: 0,
             fontSize: '15px',
             fontWeight: 800,
-            letterSpacing: '0.02em',
-            color: '#f8fafc',
+            letterSpacing: '-0.025em',
+            color: '#FFFFFF',
             whiteSpace: 'nowrap',
           }}
         >
           MTA RECEIPTS
         </h1>
-        <span className="header-subtitle" style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
-          Where your <strong style={{ color: '#fbbf24' }}>${yearData.tollRate}</strong> NYC toll actually goes
+        <span className="header-subtitle" style={{ fontSize: '12px', color: '#A1A1AA', whiteSpace: 'nowrap' }}>
+          Where your <strong style={{ color: '#FCCC0A' }}>${yearData.tollRate}</strong> NYC toll actually goes
         </span>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <button
           onClick={triggerTollPulse}
-          className="toll-cta-pulse pressable"
+          className="pressable"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
             padding: '7px 13px',
-            borderRadius: 8,
-            border: '1px solid rgba(251, 191, 36, 0.75)',
-            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-            color: '#070b12',
+            borderRadius: 4,
+            border: '1px solid #FCCC0A',
+            background: '#FCCC0A',
+            color: '#0A0A0B',
             fontWeight: 800,
             fontSize: '12.5px',
             cursor: 'pointer',
           }}
           title="Send a toll payment through the map and the money diagram"
         >
-          <Zap size={14} fill="#070b12" />
+          <Zap size={14} fill="#0A0A0B" />
           <OdometerNumber value={ctaLabel} />
         </button>
 
@@ -88,16 +88,16 @@ export const HeaderBar: React.FC = () => {
             alignItems: 'center',
             gap: '5px',
             padding: '6px 10px',
-            borderRadius: 8,
-            border: riskStripOpen ? '1px solid rgba(239, 68, 68, 0.55)' : '1px solid rgba(148, 163, 184, 0.22)',
-            background: riskStripOpen ? 'rgba(239, 68, 68, 0.16)' : '#0f172a',
-            color: riskStripOpen ? '#fca5a5' : '#cbd5e1',
+            borderRadius: 4,
+            border: riskStripOpen ? '1px solid rgba(238, 53, 46, 0.55)' : '1px solid rgba(255, 255, 255, 0.22)',
+            background: riskStripOpen ? 'rgba(238, 53, 46, 0.16)' : 'transparent',
+            color: riskStripOpen ? '#EE352E' : '#D4D4D8',
             fontSize: '11.5px',
             fontWeight: 600,
             cursor: 'pointer',
           }}
         >
-          <ShieldAlert size={13} color={riskStripOpen ? '#f87171' : '#f59e0b'} />
+          <ShieldAlert size={13} color={riskStripOpen ? '#EE352E' : '#FCCC0A'} />
           <span>Risks &amp; Sources</span>
         </button>
 
@@ -106,17 +106,17 @@ export const HeaderBar: React.FC = () => {
           style={{
             display: 'none',
             alignItems: 'center',
-            background: '#0a101d',
-            border: '1px solid rgba(148, 163, 184, 0.24)',
-            borderRadius: 8,
+            background: '#18181B',
+            border: '1px solid rgba(255, 255, 255, 0.24)',
+            borderRadius: 4,
             padding: '2px',
           }}
         >
-          <button onClick={() => setMobileTab('plumbing')} style={mTab(mobileTab === 'plumbing', '#fde68a', 'rgba(245,158,11,0.22)')}>
+          <button onClick={() => setMobileTab('plumbing')} style={mTab(mobileTab === 'plumbing', '#0A0A0B', '#FCCC0A')}>
             <Layers size={13} />
             <span>Plumbing</span>
           </button>
-          <button onClick={() => setMobileTab('map')} style={mTab(mobileTab === 'map', '#67e8f9', 'rgba(6,182,212,0.22)')}>
+          <button onClick={() => setMobileTab('map')} style={mTab(mobileTab === 'map', '#0A0A0B', '#FCCC0A')}>
             <MapIcon size={13} />
             <span>3D Map</span>
           </button>
@@ -139,12 +139,12 @@ function mTab(active: boolean, color: string, bg: string): React.CSSProperties {
     alignItems: 'center',
     gap: '5px',
     padding: '5px 10px',
-    borderRadius: 6,
+    borderRadius: 2,
     border: 'none',
     cursor: 'pointer',
     fontSize: '11.5px',
     fontWeight: 700,
     background: active ? bg : 'transparent',
-    color: active ? color : '#94a3b8',
+    color: active ? color : '#A1A1AA',
   };
 }

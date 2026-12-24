@@ -1,23 +1,25 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/* ---------- Vignelli NYC Subway Signage tokens ---------- */
 :root {
   color-scheme: dark;
-  --bg-base: #070b12;
-  --bg-panel: #0c121e;
-  --bg-card: #111927;
-  --bg-card-hover: #172235;
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --amber: #f59e0b;
-  --amber-bright: #fbbf24;
-  --emerald: #10b981;
-  --cyan: #06b6d4;
-  --crimson: #ef4444;
-  --orange: #f97316;
-  --purple: #a855f7;
+  --ground: #0A0A0B;          /* matte black subway enamel */
+  --panel: #121214;           /* elevated flat sign panels */
+  --well: #18181B;            /* inset tiles / wells */
+  --rule: #FFFFFF;            /* Vignelli 2px white rules */
+  --border: rgba(255, 255, 255, 0.16);
+  --divider: rgba(255, 255, 255, 0.08);
+  --text-primary: #FFFFFF;
+  --text-secondary: #D4D4D8;
+  --text-muted: #8E8E93;
+  --signal-yellow: #FCCC0A;   /* MTA signal yellow: single accent */
+  --signal-ink: #0A0A0B;
+  --alert-red: #EE352E;       /* MTA IRT red: overruns, late, debt */
+  --radius-outer: 4px;
+  --radius-inner: 2px;
+  --ease-vignelli: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sign: 'Helvetica Neue', 'Inter', Helvetica, Arial, sans-serif;
+  --font-num: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -29,90 +31,98 @@ html, body, #root {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: var(--bg-base);
+  background: var(--ground);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sign);
   overflow: hidden;
 }
 
+h1, h2, h3, h4 {
+  letter-spacing: -0.025em;
+}
+
+button, input {
+  font-family: inherit;
+}
+
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom slim dark scrollbars */
+/* Slim neutral scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: var(--ground);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.35);
-  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 0;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(255, 255, 255, 0.38);
 }
 
-/* Range slider styling */
+/* Range slider styling: flat signage tracks, square thumbs */
 input[type="range"].civic-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(239, 68, 68, 0.55), rgba(245, 158, 11, 0.55), rgba(16, 185, 129, 0.65));
+  height: 4px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.22);
   outline: none;
   cursor: pointer;
 }
 input[type="range"].civic-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fbbf24;
-  border: 2px solid #070b12;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--signal-yellow);
+  border: 2px solid var(--ground);
   cursor: pointer;
-  transition: transform 0.15s ease;
 }
-input[type="range"].civic-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+input[type="range"].civic-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--signal-yellow);
+  border: 2px solid var(--ground);
+  cursor: pointer;
 }
 
 input[type="range"].timeline-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #10b981 0%, #06b6d4 35%, #f59e0b 55%, #ef4444 100%);
+  height: 4px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.22);
   outline: none;
   cursor: pointer;
 }
 input[type="range"].timeline-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #f8fafc;
-  border: 2px solid #f59e0b;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #FFFFFF;
+  border: 2px solid var(--signal-yellow);
   cursor: pointer;
 }
-
-@keyframes pulseRing {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
-  70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-}
-
-.toll-cta-pulse {
-  animation: pulseRing 2.6s infinite;
+input[type="range"].timeline-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #FFFFFF;
+  border: 2px solid var(--signal-yellow);
+  cursor: pointer;
 }
 
 /* App Shell Layout */
@@ -122,7 +132,8 @@ input[type="range"].timeline-slider::-webkit-slider-thumb {
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  background: var(--bg-base);
+  background: var(--ground);
+  border-top: 2px solid var(--rule);
 }
 
 .main-split {
@@ -141,8 +152,8 @@ input[type="range"].timeline-slider::-webkit-slider-thumb {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border-subtle);
+  background: var(--ground);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -154,7 +165,7 @@ input[type="range"].timeline-slider::-webkit-slider-thumb {
   min-width: 0;
   height: 100%;
   position: relative;
-  background: #05080f;
+  background: var(--ground);
 }
 
 /* Mobile Responsive (< 960px) */
@@ -176,21 +187,17 @@ input[type="range"].timeline-slider::-webkit-slider-thumb {
   }
 }
 
-/* MapLibre attribution compact dark */
+/* MapLibre attribution compact */
 .maplibregl-ctrl-attrib {
-  background: rgba(7, 11, 18, 0.72) !important;
-  color: #64748b !important;
+  background: rgba(10, 10, 11, 0.8) !important;
+  color: #8E8E93 !important;
   font-size: 10px !important;
 }
 .maplibregl-ctrl-attrib a {
-  color: #94a3b8 !important;
+  color: #D4D4D8 !important;
 }
 
-/* ---------- Studio motion ---------- */
-:root {
-  --ease-spring: cubic-bezier(0.22, 1.1, 0.36, 1);
-  --ease-decel: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
+/* ---------- Studio motion (one unified Vignelli curve) ---------- */
 
 /* Rolling odometer digits */
 .odo {
@@ -234,28 +241,28 @@ button .odo, .odo { font-family: inherit; }
   line-height: 1em;
   text-align: center;
 }
-.odo-reel.is-spring, .odo-reel.odo-spring { transition: transform 520ms var(--ease-spring); }
-.odo-reel.odo-clock { transition: transform 160ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+.odo-reel.is-spring, .odo-reel.odo-spring { transition: transform 520ms var(--ease-vignelli); }
+.odo-reel.odo-clock { transition: transform 160ms var(--ease-vignelli); }
 .odo-reel.odo-snap { transition: none !important; }
 
 /* Sliding active-pill indicator */
 .slide-indicator { will-change: transform, width; }
 .slide-indicator.is-animated {
-  transition: transform 380ms var(--ease-spring), width 380ms var(--ease-spring), height 380ms var(--ease-spring);
+  transition: transform 380ms var(--ease-vignelli), width 380ms var(--ease-vignelli), height 380ms var(--ease-vignelli);
 }
 .slide-btn { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
 
 /* Layered opacity crossfade */
 .crossfade { display: grid; }
 .crossfade-layer { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
-.crossfade-layer.is-in { animation: crossfadeIn 180ms var(--ease-decel) both; }
-.crossfade-layer.is-out { animation: crossfadeOut 180ms ease-out both; pointer-events: none; }
+.crossfade-layer.is-in { animation: crossfadeIn 180ms var(--ease-vignelli) both; }
+.crossfade-layer.is-out { animation: crossfadeOut 180ms var(--ease-vignelli) both; pointer-events: none; }
 @keyframes crossfadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes crossfadeOut { from { opacity: 1; } to { opacity: 0; } }
 
 /* Tactile press feedback */
 .pressable {
-  transition: transform 160ms var(--ease-spring), background-color 180ms var(--ease-decel), color 180ms var(--ease-decel), border-color 180ms var(--ease-decel);
+  transition: transform 160ms var(--ease-vignelli), background-color 180ms var(--ease-vignelli), color 180ms var(--ease-vignelli), border-color 180ms var(--ease-vignelli);
   -webkit-tap-highlight-color: transparent;
 }
 .pressable:active { transform: scale(0.98); }
@@ -281,4 +288,21 @@ button .odo, .odo { font-family: inherit; }
 }
 @media (max-width: 420px) {
   .elite-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Subway line bullet */
+.subway-bullet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  font-family: var(--font-sign);
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 1;
+  letter-spacing: 0;
+  flex: 0 0 auto;
+  vertical-align: middle;
 }

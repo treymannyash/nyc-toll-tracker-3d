@@ -35,24 +35,24 @@ export const TollClock: React.FC = () => {
         flexWrap: 'wrap',
         gap: '4px 10px',
         padding: '6px 10px',
-        borderRadius: 8,
-        background: 'rgba(16,185,129,0.07)',
-        border: '1px solid rgba(16,185,129,0.22)',
+        borderRadius: 4,
+        background: '#121214',
+        border: '1px solid rgba(255, 255, 255, 0.16)',
         fontSize: 11.5,
-        color: '#cbd5e1',
+        color: '#D4D4D8',
       }}
     >
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <span className="toll-clock-dot" />
-        <OdometerNumber value={`+${fmt}`} motion="clock" className="font-mono-num" style={{ color: '#34d399', fontWeight: 800, fontSize: 13 }} />
+        <OdometerNumber value={`+${fmt}`} motion="clock" className="font-mono-num" style={{ color: '#FCCC0A', fontWeight: 800, fontSize: 13 }} />
         <span>net collected since you opened this page</span>
       </span>
-      <span style={{ color: '#475569' }}>·</span>
-      <span className="font-mono-num" style={{ color: '#94a3b8' }}>
-        <strong style={{ color: '#e2e8f0' }}>$1.128B</strong> net since Jan 2025 (~$19.57/sec 2026 pace)
+      <span style={{ color: '#8E8E93' }}>·</span>
+      <span className="font-mono-num" style={{ color: '#A1A1AA' }}>
+        <strong style={{ color: '#FFFFFF' }}>$1.128B</strong> net since Jan 2025 (~$19.57/sec 2026 pace)
       </span>
       <style>{`
-        .toll-clock-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.16);animation:tollClockPulse 1.8s ease-in-out infinite}
+        .toll-clock-dot{width:7px;height:7px;border-radius:50%;background:#FCCC0A;animation:tollClockPulse 1.8s ease-in-out infinite}
         @keyframes tollClockPulse{0%,100%{opacity:1}50%{opacity:.45}}
       `}</style>
     </div>

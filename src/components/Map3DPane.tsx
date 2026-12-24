@@ -267,7 +267,7 @@ export const Map3DPane: React.FC = () => {
         end: CBD_HUB_COORDS,
         progress: 0,
         speed: 0.022 + Math.random() * 0.008,
-        color: [251, 191, 36],
+        color: [252, 204, 10],
         radius: 260,
       });
     }
@@ -298,7 +298,7 @@ export const Map3DPane: React.FC = () => {
           end: CBD_HUB_COORDS,
           progress: -k * 0.18,
           speed: 0.02 + Math.random() * 0.006,
-          color: [251, 191, 36],
+          color: [252, 204, 10],
           radius: 280,
         });
       }
@@ -321,7 +321,7 @@ export const Map3DPane: React.FC = () => {
           end: CBD_HUB_COORDS,
           progress: 0,
           speed: 0.011,
-          color: [245, 158, 11],
+          color: [252, 204, 10],
           radius: 170,
         });
       }
@@ -384,8 +384,8 @@ export const Map3DPane: React.FC = () => {
         id: 'cbd-cordon-polygon',
         data: [{ polygon: CBD_CORDON_POLYGON }],
         getPolygon: (d) => d.polygon,
-        getFillColor: [245, 158, 11, 28],
-        getLineColor: [251, 191, 36, 220],
+        getFillColor: [252, 204, 10, 28],
+        getLineColor: [252, 204, 10, 220],
         getLineWidth: 55,
         lineWidthMinPixels: 2.5,
         stroked: true,
@@ -398,7 +398,7 @@ export const Map3DPane: React.FC = () => {
         id: 'sixtieth-st-gantry-line',
         data: [{ path: SIXTIETH_ST_LINE }],
         getPath: (d) => d.path,
-        getColor: [251, 191, 36, 255],
+        getColor: [252, 204, 10, 255],
         getWidth: 110,
         widthMinPixels: 4,
         pickable: false,
@@ -507,9 +507,9 @@ export const Map3DPane: React.FC = () => {
         data: ENTRY_GANTRIES,
         getPosition: (d) => d.coordinates,
         getFillColor: (d): [number, number, number, number] =>
-          d.entry === selectedEntryPoint ? [251, 191, 36, 255] : [251, 191, 36, 110],
+          d.entry === selectedEntryPoint ? [252, 204, 10, 255] : [252, 204, 10, 110],
         getLineColor: (d): [number, number, number, number] =>
-          d.entry === selectedEntryPoint ? [255, 255, 255, 255] : [7, 11, 18, 255],
+          d.entry === selectedEntryPoint ? [255, 255, 255, 255] : [10, 10, 11, 255],
         getRadius: (d) => (d.entry === selectedEntryPoint ? 230 : 160),
         radiusMinPixels: 5,
         radiusMaxPixels: 12,
@@ -609,29 +609,28 @@ export const Map3DPane: React.FC = () => {
           position: 'absolute',
           bottom: 26,
           right: 12,
-          background: 'rgba(10, 16, 29, 0.82)',
-          backdropFilter: 'blur(8px)',
-          border: '1px solid rgba(148, 163, 184, 0.18)',
-          borderRadius: 8,
+          background: '#121214',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          borderRadius: 4,
           padding: '6px 9px',
           zIndex: 10,
           fontSize: '10.5px',
-          color: '#cbd5e1',
+          color: '#D4D4D8',
           display: 'flex',
           flexDirection: 'column',
           gap: 4,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 9, height: 9, borderRadius: 2, background: 'rgba(251,191,36,0.45)', border: '1px solid #fbbf24' }} />
+          <span style={{ width: 9, height: 9, borderRadius: 2, background: 'rgba(252, 204, 10, 0.45)', border: '1px solid #FCCC0A' }} />
           <span>Toll zone (below 60th St)</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fbbf24' }} />
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#FCCC0A' }} />
           <span>Toll cameras ({fmtMoney(netCongestionToll(selectedEntryPoint, yearData.tollRate))} here)</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 2, background: '#38bdf8' }} />
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: '#A7A9AC' }} />
           <span>{viewMode === 'debt' ? 'Project share of $15B borrowed' : 'Project share of borrowed spending'}</span>
         </div>
         {showReachRing && (
@@ -651,9 +650,9 @@ export const Map3DPane: React.FC = () => {
             top: Math.max(12, hoverInfo.y - 14),
             pointerEvents: 'none',
             zIndex: 25,
-            background: 'rgba(7, 11, 18, 0.94)',
-            border: '1px solid rgba(251, 191, 36, 0.35)',
-            borderRadius: 8,
+            background: 'rgba(10, 10, 11, 0.94)',
+            border: '1px solid rgba(252, 204, 10, 0.35)',
+            borderRadius: 4,
             padding: '8px 10px',
             maxWidth: 245,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
@@ -665,7 +664,7 @@ export const Map3DPane: React.FC = () => {
               style={{
                 fontSize: '9.5px',
                 fontWeight: 800,
-                color: '#fbbf24',
+                color: '#FCCC0A',
                 letterSpacing: '0.05em',
                 marginBottom: 2,
               }}
@@ -673,14 +672,14 @@ export const Map3DPane: React.FC = () => {
               {hoverInfo.badge}
             </div>
           )}
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc' }}>
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#FFFFFF' }}>
             {hoverInfo.title}
           </div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: 2, lineHeight: 1.35 }}>
+          <div style={{ fontSize: '11px', color: '#A1A1AA', marginTop: 2, lineHeight: 1.35 }}>
             {hoverInfo.subtitle}
           </div>
           {hoverInfo.hint && (
-            <div style={{ fontSize: '10px', color: '#38bdf8', marginTop: 4, fontWeight: 600 }}>
+            <div style={{ fontSize: '10px', color: '#A7A9AC', marginTop: 4, fontWeight: 600 }}>
               {hoverInfo.hint}
             </div>
           )}
@@ -696,15 +695,14 @@ function hudBtnStyle(active: boolean, accent?: string): React.CSSProperties {
     alignItems: 'center',
     gap: '5px',
     padding: '5px 9px',
-    borderRadius: 7,
+    borderRadius: 2,
     border: active
-      ? `1px solid ${accent ?? '#38bdf8'}`
-      : '1px solid rgba(148, 163, 184, 0.22)',
+      ? `1px solid ${accent ?? '#A7A9AC'}`
+      : '1px solid rgba(255, 255, 255, 0.22)',
     background: active
-      ? `${accent ?? '#38bdf8'}26`
-      : 'rgba(10, 16, 29, 0.86)',
-    backdropFilter: 'blur(8px)',
-    color: active ? '#f8fafc' : '#cbd5e1',
+      ? `${accent ?? '#A7A9AC'}26`
+      : '#121214',
+    color: active ? '#FFFFFF' : '#D4D4D8',
     fontSize: '11px',
     fontWeight: 700,
     cursor: 'pointer',
