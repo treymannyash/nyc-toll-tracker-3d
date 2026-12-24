@@ -2,6 +2,7 @@ import React from 'react';
 import { Zap, Layers, Map as MapIcon, ShieldAlert } from 'lucide-react';
 import { useTollStore } from '../store/useTollStore';
 import { getYearData, netCongestionToll, fmtMoney } from '../data/nycTollData';
+import { OdometerNumber } from './OdometerNumber';
 
 export const HeaderBar: React.FC = () => {
   const {
@@ -59,7 +60,7 @@ export const HeaderBar: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <button
           onClick={triggerTollPulse}
-          className="toll-cta-pulse"
+          className="toll-cta-pulse pressable"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -76,11 +77,12 @@ export const HeaderBar: React.FC = () => {
           title="Send a toll payment through the map and the money diagram"
         >
           <Zap size={14} fill="#070b12" />
-          <span>{ctaLabel}</span>
+          <OdometerNumber value={ctaLabel} />
         </button>
 
         <button
           onClick={() => setRiskStripOpen(!riskStripOpen)}
+          className="pressable"
           style={{
             display: 'inline-flex',
             alignItems: 'center',

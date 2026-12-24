@@ -3,6 +3,8 @@ import { sankey, sankeyLeft, sankeyLinkHorizontal, SankeyGraph } from 'd3-sankey
 import { ChevronDown, ChevronUp, Compass, Receipt } from 'lucide-react';
 import { useTollStore, LeftTab } from '../store/useTollStore';
 import { TollClock } from './TollClock';
+import { SlidingGroup } from './SlidingGroup';
+import { Crossfade } from './Crossfade';
 import { MyTollBill } from './MyTollBill';
 import {
   CAPITAL_BUCKETS,
@@ -51,46 +53,51 @@ const TABS: { id: LeftTab; label: string }[] = [
 export const LockboxSankeyPane: React.FC = () => {
   const { leftTab, setLeftTab, selectedYear } = useTollStore();
   const yearData = getYearData(selectedYear);
-  const tabLabel = leftTab === 'follow' ? `Follow Your $${yearData.tollRate}` : TABS.find((t) => t.id === leftTab)!.label;
 
   return (
     <>
       <TollClock />
-      <div role="tablist" aria-label="Money plumbing views" style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}>
+      <SlidingGroup
+        role="tablist"
+        aria-label="Money plumbing views"
+        activeKey={leftTab}
+        indicatorStyle={{ background: 'rgba(245, 158, 11, 0.18)', boxShadow: 'inset 0 0 0 1px rgba(245,158,11,0.4)' }}
+        style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
+      >
         {TABS.map((t) => {
           const active = leftTab === t.id;
-          const label = t.id === 'follow' ? `Follow Your $${yearData.tollRate}` : t.label;
+          const label = t.id === 'follow' ? `Follow Your ${yearData.tollRate}` : t.label;
           return (
             <button
               key={t.id}
               role="tab"
               aria-selected={active}
+              data-slide-key={t.id}
+              className="pressable slide-btn"
               onClick={() => setLeftTab(t.id)}
               style={{
                 flex: 1,
                 padding: '7px 6px',
-                borderRadius: 7,
+                borderRadius: 6,
                 border: 'none',
                 cursor: 'pointer',
                 fontSize: '11.5px',
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
-                background: active ? 'rgba(245, 158, 11, 0.18)' : 'transparent',
                 color: active ? '#fde68a' : '#94a3b8',
-                boxShadow: active ? 'inset 0 0 0 1px rgba(245,158,11,0.4)' : 'none',
               }}
             >
               {label}
             </button>
           );
         })}
-      </div>
-      <div aria-label={tabLabel} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      </SlidingGroup>
+      <Crossfade swapKey={leftTab} style={{ gap: 12 }}>
         {leftTab === 'follow' && <FollowTab />}
         {leftTab === 'cashdebt' && <CashDebtTab />}
         {leftTab === 'global' && <GlobalTab />}
         {leftTab === 'bill' && <MyTollBill />}
-      </div>
+      </Crossfade>
     </>
   );
 };
@@ -249,9 +256,11 @@ const FollowTab: React.FC = () => {
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div
+        <SlidingGroup
           role="radiogroup"
           aria-label="Where you enter the toll zone"
+          activeKey={selectedEntryPoint}
+          indicatorStyle={{ background: 'rgba(251, 191, 36, 0.16)', boxShadow: 'inset 0 0 0 1px rgba(251,191,36,0.45)' }}
           style={{ display: 'flex', gap: 4, padding: 3, background: '#080d17', border: '1px solid rgba(148,163,184,0.16)', borderRadius: 9 }}
         >
           {ENTRY_POINTS.map((e) => {
@@ -262,64 +271,66 @@ const FollowTab: React.FC = () => {
                 key={e.id}
                 role="radio"
                 aria-checked={active}
+                data-slide-key={e.id}
+                className="pressable slide-btn"
                 onClick={() => setEntryPoint(e.id, true)}
                 title={e.name}
                 style={{
                   flex: 1,
                   padding: '6px 4px',
-                  borderRadius: 7,
+                  borderRadius: 6,
                   border: 'none',
                   cursor: 'pointer',
                   fontSize: '11px',
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
-                  background: active ? 'rgba(251, 191, 36, 0.16)' : 'transparent',
                   color: active ? '#fde68a' : '#94a3b8',
-                  boxShadow: active ? 'inset 0 0 0 1px rgba(251,191,36,0.45)' : 'none',
                 }}
               >
                 {e.pillLabel} · <span className="font-mono-num">{fmtMoney(net)}</span>
               </button>
             );
           })}
-        </div>
+        </SlidingGroup>
         <p style={{ margin: '0 2px', fontSize: '10px', color: '#64748b', lineHeight: 1.4 }} title={ENTRY_FOOTNOTE}>
           {ENTRY_FOOTNOTE}
         </p>
       </div>
 
-      <Takeaway accent="#f59e0b">
-        {selectedEntryPoint === 'cordon' ? (
-          <>
-            Out of every <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> toll in {selectedYear}, about{' '}
-          </>
-        ) : (
-          <>
-            Entering via {selectedEntryPoint === 'mta-tunnel' ? 'an MTA tunnel' : 'the Lincoln or Holland Tunnel'} in {selectedYear}, your{' '}
-            <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> congestion toll drops to{' '}
-            <strong style={{ color: '#fbbf24' }}>{fmtMoney(entryNet)}</strong> after a {fmtMoney(entryDef.credit)} crossing credit. Of that {fmtMoney(entryNet)}, about{' '}
-          </>
-        )}
-        <strong style={{ color: '#fb923c' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
-        <strong style={{ color: '#34d399' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
-        {!yearData.isActual && <span style={{ color: '#94a3b8' }}> (projected)</span>}
-        {note && (
-          <span style={{ display: 'block', marginTop: 6, fontSize: '12px', color: '#cbd5e1' }}>
-            {note}
-            {sepToll && selectedEntryPoint === 'mta-tunnel' && (
-              <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound.</>
-            )}
-            {sepToll && selectedEntryPoint === 'pa-tunnel' && (
-              <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound{selectedYear >= 2027 ? ' in 2027' : selectedYear === 2026 ? ' in 2026' : ''}.</>
-            )}
-          </span>
-        )}
-        {selectedEntryPoint !== 'cordon' && selectedYear >= 2028 && (
-          <span style={{ display: 'block', marginTop: 4, fontSize: '11px', color: '#94a3b8' }}>
-            The verified {fmtMoney(entryDef.credit)} credit is shown against the scheduled {fmtMoney(yearData.tollRate)} base toll.
-          </span>
-        )}
-      </Takeaway>
+      <Crossfade swapKey={`${selectedEntryPoint}-${selectedYear}`}>
+        <Takeaway accent="#f59e0b">
+          {selectedEntryPoint === 'cordon' ? (
+            <>
+              Out of every <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> toll in {selectedYear}, about{' '}
+            </>
+          ) : (
+            <>
+              Entering via {selectedEntryPoint === 'mta-tunnel' ? 'an MTA tunnel' : 'the Lincoln or Holland Tunnel'} in {selectedYear}, your{' '}
+              <strong style={{ color: '#fbbf24' }}>{fmtMoney(yearData.tollRate)}</strong> congestion toll drops to{' '}
+              <strong style={{ color: '#fbbf24' }}>{fmtMoney(entryNet)}</strong> after a {fmtMoney(entryDef.credit)} crossing credit. Of that {fmtMoney(entryNet)}, about{' '}
+            </>
+          )}
+          <strong style={{ color: '#fb923c' }}>${vendorShare.toFixed(2)}</strong> goes to toll vendors and about{' '}
+          <strong style={{ color: '#34d399' }}>${netShare.toFixed(2)}</strong> pays down <strong>$15B</strong> in borrowed transit money.
+          {!yearData.isActual && <span style={{ color: '#94a3b8' }}> (projected)</span>}
+          {note && (
+            <span style={{ display: 'block', marginTop: 6, fontSize: '12px', color: '#cbd5e1' }}>
+              {note}
+              {sepToll && selectedEntryPoint === 'mta-tunnel' && (
+                <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound.</>
+              )}
+              {sepToll && selectedEntryPoint === 'pa-tunnel' && (
+                <> Together that's <strong className="font-mono-num">{fmtMoney(sepToll.amount + entryNet)}</strong> inbound{selectedYear >= 2027 ? ' in 2027' : selectedYear === 2026 ? ' in 2026' : ''}.</>
+              )}
+            </span>
+          )}
+          {selectedEntryPoint !== 'cordon' && selectedYear >= 2028 && (
+            <span style={{ display: 'block', marginTop: 4, fontSize: '11px', color: '#94a3b8' }}>
+              The verified {fmtMoney(entryDef.credit)} credit is shown against the scheduled {fmtMoney(yearData.tollRate)} base toll.
+            </span>
+          )}
+        </Takeaway>
+      </Crossfade>
 
       <section style={card}>
         <div ref={containerRef} style={{ width: '100%', position: 'relative' }}>
@@ -541,7 +552,8 @@ const CashDebtTab: React.FC = () => {
             <button
               key={m}
               onClick={() => setViewMode(m)}
-              style={{ flex: 1, padding: '7px 8px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: '11.5px', fontWeight: 700, background: active ? (m === 'debt' ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') : 'transparent', color: active ? accent : '#94a3b8' }}
+              className="pressable"
+              style={{ flex: 1, padding: '7px 8px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: '11.5px', fontWeight: 700, background: active ? (m === 'debt' ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)') : 'transparent', color: active ? accent : '#94a3b8' }}
             >
               {m === 'debt' ? 'The $15B Borrowed Promise' : 'Year 1 Cash Reality'}
             </button>

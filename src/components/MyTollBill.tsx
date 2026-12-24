@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Download, Check } from 'lucide-react';
 import { useTollStore } from '../store/useTollStore';
+import { OdometerNumber } from './OdometerNumber';
 import {
   ENTRY_POINTS,
   EntryPointId,
@@ -280,7 +281,7 @@ export const MyTollBill: React.FC = () => {
         <div style={lbl}>Where you enter</div>
         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
           {ENTRY_POINTS.map((e) => (
-            <button key={e.id} onClick={() => setEntryPoint(e.id, false)} style={pill(selectedEntryPoint === e.id)}>
+            <button className="pressable" key={e.id} onClick={() => setEntryPoint(e.id, false)} style={pill(selectedEntryPoint === e.id)}>
               {e.pillLabel}
             </button>
           ))}
@@ -292,14 +293,14 @@ export const MyTollBill: React.FC = () => {
         </div>
         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-            <button key={d} onClick={() => setDays(d)} style={{ ...pill(days === d), padding: '6px 0' }}>{d}</button>
+            <button className="pressable" key={d} onClick={() => setDays(d)} style={{ ...pill(days === d), padding: '6px 0' }}>{d}</button>
           ))}
         </div>
 
         <div style={{ ...lbl, marginTop: 12 }}>Payment method</div>
         <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
           {PAY_METHODS.map((p) => (
-            <button key={p.id} onClick={() => setPay(p.id)} style={pill(pay === p.id)}>{p.label}</button>
+            <button className="pressable" key={p.id} onClick={() => setPay(p.id)} style={pill(pay === p.id)}>{p.label}</button>
           ))}
         </div>
         {pay !== 'peak' && selectedEntryPoint !== 'cordon' && (
@@ -310,8 +311,8 @@ export const MyTollBill: React.FC = () => {
           <>
             <div style={{ ...lbl, marginTop: 12 }}>MTA tunnel toll ($7.46 each way)</div>
             <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-              <button onClick={() => setMtaRoundTrip(false)} style={pill(!mtaRoundTrip)}>Inbound only · $7.46/day</button>
-              <button onClick={() => setMtaRoundTrip(true)} style={pill(mtaRoundTrip)}>Round trip · $14.92/day</button>
+              <button className="pressable" onClick={() => setMtaRoundTrip(false)} style={pill(!mtaRoundTrip)}>Inbound only · $7.46/day</button>
+              <button className="pressable" onClick={() => setMtaRoundTrip(true)} style={pill(mtaRoundTrip)}>Round trip · $14.92/day</button>
             </div>
           </>
         )}
@@ -344,24 +345,25 @@ export const MyTollBill: React.FC = () => {
           <div>Commute: {m.days} days/week · {m.trips} trips/yr</div>
         </div>
         <hr style={hr} />
-        <Line l="Daily total (2026)" v={money(m.rows[0].daily)} c="#fbbf24" big />
-        <Line l="  Congestion charge" v={fmtMoney(m.rows[0].congestion)} c="#fde68a" />
+        <Line l="Daily total (2026)" v={money(m.rows[0].daily)} c="#fbbf24" big roll />
+        <Line l="  Congestion charge" v={fmtMoney(m.rows[0].congestion)} c="#fde68a" roll />
         {m.entry !== 'cordon' && (
           <Line
             l={m.entry === 'mta-tunnel' ? `  MTA tunnel toll${m.mtaRoundTrip ? ' (round trip)' : ' (inbound)'}` : '  Port Authority tunnel toll'}
             v={fmtMoney(m.rows[0].tunnel)}
             c="#fdba74"
+            roll
           />
         )}
         <hr style={hr} />
         <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>ANNUAL BILL</div>
-        <Line l="2026  ($9 base)" v={money(m.rows[0].annual)} c="#f8fafc" big />
-        <Line l="2028  ($12 base)" v={money(m.rows[1].annual)} c="#fdba74" big />
-        <Line l="2031  ($15 base)" v={money(m.rows[2].annual)} c="#fca5a5" big />
+        <Line l="2026  ($9 base)" v={money(m.rows[0].annual)} c="#f8fafc" big roll />
+        <Line l="2028  ($12 base)" v={money(m.rows[1].annual)} c="#fdba74" big roll />
+        <Line l="2031  ($15 base)" v={money(m.rows[2].annual)} c="#fca5a5" big roll />
         <hr style={hr} />
         <div style={{ color: '#94a3b8', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.08em', marginBottom: 4 }}>WHERE MY 2026 CONGESTION DOLLARS GO</div>
-        <Line l="Toll vendors (~15%)" v={money(m.vendorCut)} c="#fb923c" />
-        <Line l="MTA Borrowing Engine (~85%)" v={money(m.engineCut)} c="#34d399" />
+        <Line l="Toll vendors (~15%)" v={money(m.vendorCut)} c="#fb923c" roll />
+        <Line l="MTA Borrowing Engine (~85%)" v={money(m.engineCut)} c="#34d399" roll />
         <p style={{ margin: '6px 0 0', fontSize: 10.5, color: '#94a3b8', lineHeight: 1.45 }}>
           Vendors: TransCore LP &amp; Conduent (2026 YTD ratio). Separately, 21% of capital project spend goes to consulting/soft-cost overhead, vs. 5–10% for global peers.
         </p>
@@ -388,10 +390,10 @@ export const MyTollBill: React.FC = () => {
       </section>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        <button onClick={download} style={action('#f59e0b', '#070b12')}>
+        <button className="pressable" onClick={download} style={action('#f59e0b', '#070b12')}>
           <Download size={13} /> Download PNG
         </button>
-        <button onClick={copy} style={action('#1e293b', '#e2e8f0')}>
+        <button className="pressable" onClick={copy} style={action('#1e293b', '#e2e8f0')}>
           {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy Summary'}
         </button>
         <a href={tweet} target="_blank" rel="noopener noreferrer" style={{ ...action('#0f172a', '#e2e8f0'), textDecoration: 'none' }}>
@@ -402,10 +404,10 @@ export const MyTollBill: React.FC = () => {
   );
 };
 
-const Line: React.FC<{ l: string; v: string; c: string; big?: boolean }> = ({ l, v, c, big }) => (
+const Line: React.FC<{ l: string; v: string; c: string; big?: boolean; roll?: boolean }> = ({ l, v, c, big, roll }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: big ? 13.5 : 12 }}>
     <span style={{ color: '#94a3b8', whiteSpace: 'pre' }}>{l}</span>
-    <span style={{ color: c, fontWeight: 700 }}>{v}</span>
+    <span style={{ color: c, fontWeight: 700 }}>{roll ? <OdometerNumber value={v} /> : v}</span>
   </div>
 );
 
@@ -418,7 +420,7 @@ function pill(active: boolean): React.CSSProperties {
   return {
     flex: 1,
     padding: '6px 6px',
-    borderRadius: 7,
+    borderRadius: 6,
     border: active ? '1px solid rgba(251,191,36,0.55)' : '1px solid rgba(148,163,184,0.18)',
     background: active ? 'rgba(251,191,36,0.16)' : '#080d17',
     color: active ? '#fde68a' : '#94a3b8',

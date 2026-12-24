@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { OdometerNumber } from './OdometerNumber';
 
 // Verified: 2026 YTD (Jan–Nov, 11 months) net revenue $565.60M
 // → annualized $565.60M × 12/11 = $617.02M → $617.02M / 31,536,000 s ≈ $19.57/sec.
@@ -12,7 +13,7 @@ export const TollClock: React.FC = () => {
     let raf = 0;
     let last = 0;
     const tick = (t: number) => {
-      if (t - last >= 100) {
+      if (t - last >= 180) {
         last = t;
         setElapsed((t - startRef.current) / 1000);
       }
@@ -43,7 +44,7 @@ export const TollClock: React.FC = () => {
     >
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <span className="toll-clock-dot" />
-        <span className="font-mono-num" style={{ color: '#34d399', fontWeight: 800, fontSize: 13 }}>+{fmt}</span>
+        <OdometerNumber value={`+${fmt}`} motion="clock" className="font-mono-num" style={{ color: '#34d399', fontWeight: 800, fontSize: 13 }} />
         <span>net collected since you opened this page</span>
       </span>
       <span style={{ color: '#475569' }}>·</span>
@@ -51,8 +52,8 @@ export const TollClock: React.FC = () => {
         <strong style={{ color: '#e2e8f0' }}>$1.128B</strong> net since Jan 2025 (~$19.57/sec 2026 pace)
       </span>
       <style>{`
-        .toll-clock-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:tollClockPulse 1.6s infinite}
-        @keyframes tollClockPulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+        .toll-clock-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.16);animation:tollClockPulse 1.8s ease-in-out infinite}
+        @keyframes tollClockPulse{0%,100%{opacity:1}50%{opacity:.45}}
       `}</style>
     </div>
   );
